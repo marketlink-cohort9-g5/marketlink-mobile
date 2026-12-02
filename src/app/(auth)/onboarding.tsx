@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Image,
   type ImageSourcePropType,
   ScrollView,
@@ -14,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -47,6 +47,7 @@ const ACCOUNT_OPTIONS: AccountOption[] = [
  */
 export default function OnboardingAccountTypeScreen() {
   const [selectedRole, setSelectedRole] = useState<AccountRole | null>(null);
+  const [roleError, setRoleError] = useState<string | null>(null);
 
   const buttonLabel =
     selectedRole === "retailer"
@@ -57,13 +58,11 @@ export default function OnboardingAccountTypeScreen() {
 
   const handleContinue = () => {
     if (!selectedRole) {
-      Alert.alert(
-        "Select Account Type",
-        "Please choose Retailer or Wholesaler to continue.",
-      );
+      setRoleError("Please choose Retailer or Wholesaler to continue.");
       return;
     }
 
+    setRoleError(null);
     router.push({
       pathname: "/(auth)/create-account",
       params: { accountType: selectedRole },
@@ -91,13 +90,17 @@ export default function OnboardingAccountTypeScreen() {
             <TouchableOpacity
               key={option.id}
               activeOpacity={0.85}
-              onPress={() => setSelectedRole(option.id)}
+              onPress={() => {
+                setSelectedRole(option.id);
+                setRoleError(null);
+              }}
               style={styles.optionBlock}
             >
               <View
                 style={[
                   styles.imageCard,
                   isSelected && styles.imageCardSelected,
+                  Boolean(roleError) && !selectedRole && styles.imageCardError,
                 ]}
               >
                 <Image
@@ -112,6 +115,8 @@ export default function OnboardingAccountTypeScreen() {
             </TouchableOpacity>
           );
         })}
+
+        <FieldError message={roleError} />
 
         <AppButton
           title={buttonLabel}
@@ -170,6 +175,9 @@ const styles = StyleSheet.create({
   imageCardSelected: {
     borderWidth: 5,
     borderColor: colors.primary,
+  },
+  imageCardError: {
+    borderColor: colors.error,
   },
   cardImage: {
     width: "100%",
