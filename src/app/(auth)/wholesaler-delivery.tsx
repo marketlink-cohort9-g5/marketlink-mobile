@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
 import { CheckboxRow } from "@/components/ui/CheckboxRow";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -18,6 +19,12 @@ const DELIVERY_AREAS = [
   "Ikorodu",
   "Abule-Egba",
 ] as const;
+
+interface DeliveryErrors {
+  fulfillment?: string;
+  areas?: string;
+  fee?: string;
+}
 
 /**
  * Wholesaler registration Step 4 screen for pickup, delivery areas, and fee rules.
@@ -36,38 +43,44 @@ export default function WholesalerDeliveryScreen() {
   ]);
   const [feePerOrder, setFeePerOrder] = useState(true);
   const [freeAboveThreshold, setFreeAboveThreshold] = useState(false);
+  const [errors, setErrors] = useState<DeliveryErrors>({});
+
+  const clearFieldError = (field: keyof DeliveryErrors) => {
+    setErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const toggleArea = (area: string) => {
     setSelectedAreas((prev) =>
       prev.includes(area) ? prev.filter((item) => item !== area) : [...prev, area],
     );
+    clearFieldError("areas");
   };
 
   const handleContinue = () => {
+    const nextErrors: DeliveryErrors = {};
+
     if (!pickupEnabled && !deliveryEnabled) {
-      Alert.alert(
-        "Select Fulfillment Option",
-        "Choose at least one way retailers can receive their orders.",
-      );
-      return;
+      nextErrors.fulfillment =
+        "Choose at least one way retailers can receive their orders.";
     }
 
     if (deliveryEnabled && selectedAreas.length === 0) {
-      Alert.alert(
-        "Select Delivery Areas",
-        "Choose at least one area you deliver to, or uncheck delivery.",
-      );
-      return;
+      nextErrors.areas =
+        "Choose at least one area you deliver to, or uncheck delivery.";
     }
 
     if (deliveryEnabled && !feePerOrder && !freeAboveThreshold) {
-      Alert.alert(
-        "Select Delivery Fee Option",
-        "Choose how delivery fees apply for your orders.",
-      );
+      nextErrors.fee = "Choose how delivery fees apply for your orders.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    setErrors({});
     router.replace({
       pathname: "/(wholesaler)/pending-verification",
       params: {
@@ -93,21 +106,46 @@ export default function WholesalerDeliveryScreen() {
         </Text>
 
         <Text style={styles.sectionTitle}>How can retailers get orders?</Text>
-        <View style={styles.card}>
+        <View
+          style={[
+            styles.card,
+            Boolean(errors.fulfillment) && styles.cardError,
+          ]}
+        >
           <CheckboxRow
             label="Pickup at my shop"
             checked={pickupEnabled}
-            onToggle={() => setPickupEnabled((prev) => !prev)}
+            onToggle={() => {
+              setPickupEnabled((prev) => !prev);
+              clearFieldError("fulfillment");
+            }}
           />
           <CheckboxRow
             label="I deliver to retailers"
             checked={deliveryEnabled}
-            onToggle={() => setDeliveryEnabled((prev) => !prev)}
+            onToggle={() => {
+              setDeliveryEnabled((prev) => {
+                const next = !prev;
+                if (!next) {
+                  clearFieldError("areas");
+                  clearFieldError("fee");
+                }
+                return next;
+              });
+              clearFieldError("fulfillment");
+            }}
           />
         </View>
+        <FieldError message={errors.fulfillment} />
 
         <Text style={styles.sectionTitle}>Areas you deliver to</Text>
-        <View style={[styles.card, styles.areasCard]}>
+        <View
+          style={[
+            styles.card,
+            styles.areasCard,
+            Boolean(errors.areas) && styles.cardError,
+          ]}
+        >
           <ScrollView
             nestedScrollEnabled
             showsVerticalScrollIndicator
@@ -123,22 +161,30 @@ export default function WholesalerDeliveryScreen() {
             ))}
           </ScrollView>
         </View>
+        <FieldError message={errors.areas} />
 
         <Text style={styles.sectionTitle}>Delivery Fee</Text>
-        <View style={styles.card}>
+        <View style={[styles.card, Boolean(errors.fee) && styles.cardError]}>
           <CheckboxRow
             label="I set the fee for each order"
             checked={feePerOrder}
-            onToggle={() => setFeePerOrder((prev) => !prev)}
+            onToggle={() => {
+              setFeePerOrder((prev) => !prev);
+              clearFieldError("fee");
+            }}
             compactText
           />
           <CheckboxRow
             label="Free above a set order value"
             checked={freeAboveThreshold}
-            onToggle={() => setFreeAboveThreshold((prev) => !prev)}
+            onToggle={() => {
+              setFreeAboveThreshold((prev) => !prev);
+              clearFieldError("fee");
+            }}
             compactText
           />
         </View>
+        <FieldError message={errors.fee} />
 
         <AppButton
           title="Continue"
@@ -191,9 +237,14 @@ const styles = StyleSheet.create({
     width: "100%",
     backgroundColor: colors.white,
     borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "transparent",
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xl,
     gap: 22,
+  },
+  cardError: {
+    borderColor: colors.error,
   },
   areasCard: {
     maxHeight: 215,
