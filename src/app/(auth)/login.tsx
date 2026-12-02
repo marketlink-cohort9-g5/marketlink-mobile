@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CodeBoxInput } from "@/components/auth/CodeBoxInput";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -27,23 +27,26 @@ import { isValidPhone, isValidPin } from "@/utils/validators";
 export default function LoginScreen() {
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
 
   const handleLogin = () => {
-    if (!phone.trim()) {
-      Alert.alert("Missing Phone Number", "Please enter your phone number.");
-      return;
-    }
+    let nextPhoneError: string | null = null;
+    let nextPinError: string | null = null;
 
-    if (!isValidPhone(phone)) {
-      Alert.alert(
-        "Invalid Phone Number",
-        "Please enter a valid Nigerian phone number.",
-      );
-      return;
+    if (!phone.trim()) {
+      nextPhoneError = "Please enter your phone number.";
+    } else if (!isValidPhone(phone)) {
+      nextPhoneError = "Please enter a valid Nigerian phone number.";
     }
 
     if (!isValidPin(pin)) {
-      Alert.alert("Invalid PIN", "Please enter your 4-digit PIN.");
+      nextPinError = "Please enter your 4-digit PIN.";
+    }
+
+    if (nextPhoneError || nextPinError) {
+      setPhoneError(nextPhoneError);
+      setPinError(nextPinError);
       return;
     }
 
@@ -73,14 +76,18 @@ export default function LoginScreen() {
           <View style={styles.field}>
             <Text style={styles.label}>Phone Number</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, Boolean(phoneError) && styles.inputError]}
               placeholder="Enter Your Phone Number"
               placeholderTextColor={colors.textLight}
               keyboardType="phone-pad"
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(value) => {
+                setPhone(value);
+                setPhoneError(null);
+              }}
               maxLength={14}
             />
+            <FieldError message={phoneError} />
           </View>
 
           <View style={styles.field}>
@@ -88,10 +95,15 @@ export default function LoginScreen() {
             <CodeBoxInput
               length={4}
               value={pin}
-              onChangeText={setPin}
+              onChangeText={(value) => {
+                setPin(value);
+                setPinError(null);
+              }}
               masked
               spread
+              hasError={Boolean(pinError)}
             />
+            <FieldError message={pinError} />
           </View>
 
           <TouchableOpacity
@@ -172,6 +184,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: typography.fontSize.body,
     color: colors.text,
+  },
+  inputError: {
+    borderColor: colors.error,
   },
   forgotText: {
     color: colors.primary,
