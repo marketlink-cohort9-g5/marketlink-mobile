@@ -1,5 +1,4 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
 import {
   Alert,
   Platform,
@@ -28,19 +27,13 @@ export default function WholesalerMoreInfoScreen() {
   const { businessName } = useLocalSearchParams<{ businessName?: string }>();
   const resolvedBusiness = businessName || "Ade Provision Store";
 
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const shopPhoto = useShopPhotoCapture("shop-front-clear.jpg", () =>
-    setSubmitError(null),
-  );
+  const shopPhoto = useShopPhotoCapture("shop-front-clear.jpg");
 
   const handleSendDetails = () => {
     if (!shopPhoto.photoFile) {
-      const message =
-        "Please tap Replace to snap a clearer photo of your shop front.";
-      setSubmitError(message);
-      if (Platform.OS !== "web") {
-        Alert.alert("Replace Photo Required", message);
-      }
+      shopPhoto.setPhotoError(
+        "Please tap Replace to snap a clearer photo of your shop front.",
+      );
       return;
     }
 
@@ -123,10 +116,6 @@ export default function WholesalerMoreInfoScreen() {
         </View>
 
         <View style={styles.bottomActions}>
-          {submitError ? (
-            <Text style={styles.submitError}>{submitError}</Text>
-          ) : null}
-
           <AppButton
             title="Send updated details"
             onPress={handleSendDetails}
@@ -209,10 +198,5 @@ const styles = StyleSheet.create({
     marginTop: "auto",
     paddingTop: spacing.xl,
     gap: spacing.lg,
-  },
-  submitError: {
-    fontSize: typography.fontSize.caption,
-    color: colors.error,
-    fontWeight: typography.fontWeight.medium,
   },
 });
