@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -25,21 +25,20 @@ import { isValidPhone } from "@/utils/validators";
  */
 export default function ResetPinScreen() {
   const [phone, setPhone] = useState("");
+  const [phoneError, setPhoneError] = useState<string | null>(null);
 
   const handleSendCode = () => {
     if (!phone.trim()) {
-      Alert.alert("Missing Phone Number", "Please enter your phone number.");
+      setPhoneError("Please enter your phone number.");
       return;
     }
 
     if (!isValidPhone(phone)) {
-      Alert.alert(
-        "Invalid Phone Number",
-        "Please enter a valid Nigerian phone number.",
-      );
+      setPhoneError("Please enter a valid Nigerian phone number.");
       return;
     }
 
+    setPhoneError(null);
     router.push({
       pathname: "/(auth)/reset-pin-otp",
       params: {
@@ -77,15 +76,19 @@ export default function ResetPinScreen() {
           <View style={styles.field}>
             <Text style={styles.label}>Phone Number</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, Boolean(phoneError) && styles.inputError]}
               placeholder="Enter Your Phone Number"
               placeholderTextColor={colors.textLight}
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(value) => {
+                setPhone(value);
+                setPhoneError(null);
+              }}
               keyboardType="phone-pad"
               autoCapitalize="none"
               maxLength={14}
             />
+            <FieldError message={phoneError} />
           </View>
 
           <Text style={styles.infoText}>
@@ -162,6 +165,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: typography.fontSize.body,
     color: colors.text,
+  },
+  inputError: {
+    borderColor: colors.error,
   },
   infoText: {
     fontSize: typography.fontSize.body,
