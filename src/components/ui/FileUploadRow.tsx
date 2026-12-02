@@ -1,6 +1,7 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -80,16 +81,7 @@ export function FileUploadRow({
         </View>
       </TouchableOpacity>
 
-      {error ? (
-        <View style={styles.errorRow}>
-          <Ionicons
-            name="alert-circle-outline"
-            size={15}
-            color={colors.error}
-          />
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <FieldError message={error} />
     </View>
   );
 }
@@ -159,16 +151,5 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.caption,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
-  },
-  errorRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.xs,
-  },
-  errorText: {
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.error,
   },
 });
