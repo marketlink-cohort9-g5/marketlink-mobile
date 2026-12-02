@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,11 +14,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
 const SHOP_TYPES = ["Provision Store", "Supermarket", "Mini-Mart", "Kiosk"] as const;
+
+interface ShopSetupErrors {
+  shopName?: string;
+  shopType?: string;
+  shopAddress?: string;
+}
 
 /**
  * Retailer shop onboarding screen matching Figma Retailer Shop Details frames.
@@ -29,16 +35,33 @@ export default function ShopSetupScreen() {
   const [shopType, setShopType] = useState("");
   const [shopAddress, setShopAddress] = useState("");
   const [showShopTypes, setShowShopTypes] = useState(false);
+  const [errors, setErrors] = useState<ShopSetupErrors>({});
+
+  const clearFieldError = (field: keyof ShopSetupErrors) => {
+    setErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const handleSave = () => {
-    if (!shopName.trim() || !shopType || !shopAddress.trim()) {
-      Alert.alert(
-        "Missing Details",
-        "Please complete all shop details before continuing.",
-      );
+    const nextErrors: ShopSetupErrors = {};
+
+    if (!shopName.trim()) {
+      nextErrors.shopName = "Please enter your shop name.";
+    }
+    if (!shopType) {
+      nextErrors.shopType = "Please select your shop type.";
+    }
+    if (!shopAddress.trim()) {
+      nextErrors.shopAddress = "Please enter your shop address.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    setErrors({});
     router.replace("/(auth)/login");
   };
 
@@ -69,12 +92,16 @@ export default function ShopSetupScreen() {
           <View style={styles.field}>
             <Text style={styles.label}>Shop Name</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, Boolean(errors.shopName) && styles.inputError]}
               placeholder="Enter your shop name"
               placeholderTextColor={colors.textSecondary}
               value={shopName}
-              onChangeText={setShopName}
+              onChangeText={(value) => {
+                setShopName(value);
+                clearFieldError("shopName");
+              }}
             />
+            <FieldError message={errors.shopName} />
           </View>
 
           <View style={styles.field}>
@@ -82,7 +109,10 @@ export default function ShopSetupScreen() {
 
             <TouchableOpacity
               activeOpacity={0.85}
-              style={styles.dropdown}
+              style={[
+                styles.dropdown,
+                Boolean(errors.shopType) && styles.inputError,
+              ]}
               onPress={() => setShowShopTypes((prev) => !prev)}
             >
               <Text
@@ -115,6 +145,7 @@ export default function ShopSetupScreen() {
                     onPress={() => {
                       setShopType(type);
                       setShowShopTypes(false);
+                      clearFieldError("shopType");
                     }}
                   >
                     <Text
@@ -129,17 +160,26 @@ export default function ShopSetupScreen() {
                 ))}
               </View>
             )}
+
+            <FieldError message={errors.shopType} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Shop Address</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                Boolean(errors.shopAddress) && styles.inputError,
+              ]}
               placeholder="Enter your shop address"
               placeholderTextColor={colors.textLight}
               value={shopAddress}
-              onChangeText={setShopAddress}
+              onChangeText={(value) => {
+                setShopAddress(value);
+                clearFieldError("shopAddress");
+              }}
             />
+            <FieldError message={errors.shopAddress} />
           </View>
 
           <Text style={styles.note}>
@@ -223,6 +263,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  inputError: {
+    borderColor: colors.error,
   },
   dropdownText: {
     fontSize: typography.fontSize.body,
