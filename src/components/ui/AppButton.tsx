@@ -11,7 +11,12 @@ import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
-export type AppButtonVariant = "primary" | "secondary" | "outline";
+export type AppButtonVariant =
+  | "primary"
+  | "accent"
+  | "outline"
+  | "outlineAccent"
+  | "secondary";
 export type AppButtonSize = "md" | "sm";
 
 interface AppButtonProps {
@@ -25,8 +30,28 @@ interface AppButtonProps {
   textStyle?: StyleProp<TextStyle>;
 }
 
+const CONTAINER_VARIANT_STYLES: Record<AppButtonVariant, ViewStyle> = {
+  primary: { backgroundColor: colors.primary },
+  accent: { backgroundColor: colors.accent },
+  secondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  outline: {
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.primary,
+  },
+  outlineAccent: {
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.accent,
+  },
+};
+
 /**
- * Shared MarketLink button built on TouchableOpacity with consistent variants and tap feedback.
+ * Shared MarketLink button built on TouchableOpacity with consistent brand variants and tap feedback.
  */
 export function AppButton({
   title,
@@ -38,6 +63,8 @@ export function AppButton({
   style,
   textStyle,
 }: AppButtonProps) {
+  const isFilled = variant === "primary" || variant === "accent";
+
   return (
     <TouchableOpacity
       activeOpacity={0.85}
@@ -48,9 +75,7 @@ export function AppButton({
         styles.base,
         fullWidth ? styles.fullWidth : styles.fitWidth,
         size === "sm" ? styles.sizeSm : styles.sizeMd,
-        variant === "primary" && styles.primary,
-        variant === "secondary" && styles.secondary,
-        variant === "outline" && styles.outline,
+        CONTAINER_VARIANT_STYLES[variant],
         disabled && styles.disabled,
         style,
       ]}
@@ -59,7 +84,7 @@ export function AppButton({
         style={[
           styles.labelBase,
           size === "sm" ? styles.labelSm : styles.labelMd,
-          variant === "primary" ? styles.labelLight : styles.labelPrimary,
+          isFilled ? styles.labelLight : styles.labelPrimary,
           textStyle,
         ]}
       >
@@ -88,17 +113,6 @@ const styles = StyleSheet.create({
   sizeSm: {
     paddingVertical: 12,
     paddingHorizontal: spacing.lg,
-  },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.white,
-  },
-  outline: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.primary,
   },
   disabled: {
     opacity: 0.5,

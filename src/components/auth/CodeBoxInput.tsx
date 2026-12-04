@@ -18,6 +18,7 @@ interface CodeBoxInputProps {
   onChangeText: (value: string) => void;
   masked?: boolean;
   spread?: boolean;
+  hasError?: boolean;
 }
 
 /**
@@ -29,6 +30,7 @@ export function CodeBoxInput({
   onChangeText,
   masked = false,
   spread = false,
+  hasError = false,
 }: CodeBoxInputProps) {
   const inputRef = useRef<TextInputInstance>(null);
 
@@ -48,6 +50,7 @@ export function CodeBoxInput({
               styles.box,
               length === 6 && styles.boxSix,
               isActive && styles.boxActive,
+              hasError && styles.boxError,
             ]}
           >
             {digit ? (
@@ -105,6 +108,9 @@ const styles = StyleSheet.create({
   boxActive: {
     borderColor: colors.primary,
     borderWidth: 1.5,
+  },
+  boxError: {
+    borderColor: colors.error,
   },
   digit: {
     fontSize: typography.fontSize.subtitle,

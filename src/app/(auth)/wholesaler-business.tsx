@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { FileUploadRow } from "@/components/ui/FileUploadRow";
 import {
   UploadSourceModal,
@@ -32,6 +32,12 @@ import {
   type PickedMediaFile,
 } from "@/utils/mediaPicker";
 
+interface BusinessErrors {
+  businessName?: string;
+  marketArea?: string;
+  shopAddress?: string;
+}
+
 /**
  * Wholesaler registration Step 3 screen for business details and KYC uploads.
  */
@@ -41,14 +47,18 @@ export default function WholesalerBusinessScreen() {
   const [shopAddress, setShopAddress] = useState("");
   const [cacNumber, setCacNumber] = useState("");
   const [validIdFile, setValidIdFile] = useState<PickedMediaFile | null>(null);
+  const [errors, setErrors] = useState<BusinessErrors>({});
   const [idError, setIdError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [isPickingId, setIsPickingId] = useState(false);
   const [showIdSourceModal, setShowIdSourceModal] = useState(false);
 
-  const shopPhoto = useShopPhotoCapture("shop-exterior.jpg", () =>
-    setFormError(null),
-  );
+  const shopPhoto = useShopPhotoCapture("shop-exterior.jpg");
+
+  const clearFieldError = (field: keyof BusinessErrors) => {
+    setErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const handleSelectIdSource = async (source: UploadSourceOption) => {
     setIdError(null);
@@ -64,7 +74,6 @@ export default function WholesalerBusinessScreen() {
       if (outcome.status === "success") {
         setValidIdFile(outcome.file);
         setIdError(null);
-        setFormError(null);
       } else if (outcome.status !== "canceled") {
         setIdError(outcome.message);
       }
@@ -74,33 +83,34 @@ export default function WholesalerBusinessScreen() {
   };
 
   const handleContinue = () => {
-    if (!businessName.trim() || !marketArea.trim() || !shopAddress.trim()) {
-      const message =
-        "Please fill in your business name, market or area, and shop address.";
-      setFormError(message);
-      if (Platform.OS !== "web") {
-        Alert.alert("Missing Details", message);
-      }
+    const nextErrors: BusinessErrors = {};
+
+    if (!businessName.trim()) {
+      nextErrors.businessName = "Please enter your business name.";
+    }
+    if (!marketArea.trim()) {
+      nextErrors.marketArea = "Please enter your market or area.";
+    }
+    if (!shopAddress.trim()) {
+      nextErrors.shopAddress = "Please enter your shop address.";
+    }
+
+    let hasUploadError = false;
+    if (!validIdFile) {
+      setIdError("Please upload a clear valid ID document.");
+      hasUploadError = true;
+    }
+    if (!shopPhoto.photoFile) {
+      shopPhoto.setPhotoError("Please snap a photo of your shop.");
+      hasUploadError = true;
+    }
+
+    if (Object.keys(nextErrors).length > 0 || hasUploadError) {
+      setErrors(nextErrors);
       return;
     }
 
-    if (!validIdFile || !shopPhoto.photoFile) {
-      const message =
-        "Please upload your valid ID document and snap a photo of your shop.";
-      setFormError(message);
-      if (!validIdFile) {
-        setIdError("Please upload a clear valid ID document.");
-      }
-      if (!shopPhoto.photoFile) {
-        shopPhoto.setPhotoError("Please snap a photo of your shop.");
-      }
-      if (Platform.OS !== "web") {
-        Alert.alert("Documents Required", message);
-      }
-      return;
-    }
-
-    setFormError(null);
+    setErrors({});
     router.push({
       pathname: "/(auth)/wholesaler-delivery",
       params: {
@@ -123,10 +133,9 @@ export default function WholesalerBusinessScreen() {
           showsVerticalScrollIndicator={false}
         >
           <OnboardingHeader
-            showBack={false}
+            showBack
             step={3}
             totalSteps={4}
-            logoHeight={100}
           />
 
           <Text style={styles.heading}>Tell us about your business</Text>
@@ -138,43 +147,55 @@ export default function WholesalerBusinessScreen() {
           <View style={styles.field}>
             <Text style={styles.label}>Business Name</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                Boolean(errors.businessName) && styles.inputError,
+              ]}
               placeholder="Enter Your Business Name"
               placeholderTextColor={colors.textSecondary}
               value={businessName}
               onChangeText={(value) => {
                 setBusinessName(value);
-                setFormError(null);
+                clearFieldError("businessName");
               }}
             />
+            <FieldError message={errors.businessName} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Market or Area</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                Boolean(errors.marketArea) && styles.inputError,
+              ]}
               placeholder="Idumota"
               placeholderTextColor={colors.textLight}
               value={marketArea}
               onChangeText={(value) => {
                 setMarketArea(value);
-                setFormError(null);
+                clearFieldError("marketArea");
               }}
             />
+            <FieldError message={errors.marketArea} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Shop Address</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                Boolean(errors.shopAddress) && styles.inputError,
+              ]}
               placeholder="Enter Your Shop Address"
               placeholderTextColor={colors.textLight}
               value={shopAddress}
               onChangeText={(value) => {
                 setShopAddress(value);
-                setFormError(null);
+                clearFieldError("shopAddress");
               }}
             />
+            <FieldError message={errors.shopAddress} />
           </View>
 
           <View style={styles.field}>
@@ -239,10 +260,9 @@ export default function WholesalerBusinessScreen() {
             </Text>
           </View>
 
-          {formError ? <Text style={styles.formError}>{formError}</Text> : null}
-
           <AppButton
             title="Continue"
+            variant="outline"
             style={styles.continueSpacing}
             onPress={handleContinue}
           />
@@ -315,6 +335,9 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.body,
     color: colors.text,
   },
+  inputError: {
+    borderColor: colors.error,
+  },
   fallbackLink: {
     fontSize: typography.fontSize.caption,
     fontWeight: typography.fontWeight.semiBold,
@@ -323,12 +346,6 @@ const styles = StyleSheet.create({
   photoHint: {
     fontSize: 13,
     color: colors.textSecondary,
-  },
-  formError: {
-    width: "100%",
-    fontSize: typography.fontSize.caption,
-    color: colors.error,
-    fontWeight: typography.fontWeight.medium,
   },
   continueSpacing: {
     marginTop: spacing.xs,

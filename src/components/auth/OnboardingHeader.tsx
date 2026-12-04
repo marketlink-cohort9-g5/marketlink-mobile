@@ -15,7 +15,7 @@ interface OnboardingHeaderProps {
 }
 
 /**
- * Shared MarketLink header with logo, optional back navigation, and step progress bar.
+ * Shared MarketLink header matching Figma Logo\header with back navigation, right-aligned logo, and segmented step bar.
  */
 export function OnboardingHeader({
   showBack = true,
@@ -23,17 +23,20 @@ export function OnboardingHeader({
   onBackPress,
   step,
   totalSteps,
-  logoHeight = 100,
+  logoHeight = 45,
 }: OnboardingHeaderProps) {
   const hasProgress =
     typeof step === "number" && typeof totalSteps === "number" && totalSteps > 0;
-  const progressPercent = hasProgress
-    ? Math.min(100, Math.max(0, (step / totalSteps) * 100))
-    : 0;
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.logoContainer}>
+      <View style={styles.topBar}>
+        <View style={styles.backSlot}>
+          {showBack ? (
+            <BackButton label={backLabel} onPress={onBackPress} />
+          ) : null}
+        </View>
+
         <Image
           source={require("../../../assets/images/marketlink/logo.png")}
           style={[styles.logo, { height: logoHeight }]}
@@ -41,20 +44,29 @@ export function OnboardingHeader({
         />
       </View>
 
-      {showBack && <BackButton label={backLabel} onPress={onBackPress} />}
-
-      {hasProgress && (
+      {hasProgress ? (
         <View style={styles.progressSection}>
-          <View style={styles.progressTrack}>
-            <View
-              style={[styles.progressFill, { width: `${progressPercent}%` }]}
-            />
+          <View style={styles.progressSegments}>
+            {Array.from({ length: totalSteps }).map((_, index) => {
+              const isCompleted = index < step;
+              return (
+                <View
+                  key={index}
+                  style={[
+                    styles.segmentBar,
+                    isCompleted
+                      ? styles.segmentActive
+                      : styles.segmentInactive,
+                  ]}
+                />
+              );
+            })}
           </View>
           <Text style={styles.stepLabel}>
             Step {step} of {totalSteps}
           </Text>
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
@@ -64,28 +76,38 @@ const styles = StyleSheet.create({
     width: "100%",
     gap: spacing.lg,
   },
-  logoContainer: {
+  topBar: {
     width: "100%",
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 45,
+  },
+  backSlot: {
+    flexShrink: 1,
   },
   logo: {
-    width: "100%",
+    width: 140,
   },
   progressSection: {
     width: "100%",
     gap: spacing.md,
   },
-  progressTrack: {
+  progressSegments: {
     width: "100%",
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  segmentBar: {
+    flex: 1,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#757575",
-    overflow: "hidden",
   },
-  progressFill: {
-    height: "100%",
-    borderRadius: 4,
+  segmentActive: {
     backgroundColor: colors.primary,
+  },
+  segmentInactive: {
+    backgroundColor: colors.border,
   },
   stepLabel: {
     fontSize: typography.fontSize.subtitle,

@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -16,10 +15,20 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 import { doPinsMatch, isValidPhone, isValidPin } from "@/utils/validators";
+
+interface CreateAccountErrors {
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  pin?: string;
+  confirmPin?: string;
+  terms?: string;
+}
 
 /**
  * Registration Step 1 screen matching Figma Create Account frame.
@@ -38,45 +47,51 @@ export default function CreateAccountScreen() {
   const [showPin, setShowPin] = useState(false);
   const [showConfirmPin, setShowConfirmPin] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [errors, setErrors] = useState<CreateAccountErrors>({});
+
+  const clearFieldError = (field: keyof CreateAccountErrors) => {
+    setErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const handleCreateAccount = () => {
+    const emailTrimmed = email.trim();
+    const nextErrors: CreateAccountErrors = {};
+
     if (!fullName.trim()) {
-      Alert.alert("Missing Name", "Please enter your full name.");
-      return;
+      nextErrors.fullName = "Please enter your full name.";
     }
 
-    const emailTrimmed = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrimmed)) {
-      Alert.alert("Invalid Email", "Please enter a valid email address.");
-      return;
+      nextErrors.email = "Please enter a valid email address.";
     }
 
     if (!isValidPhone(phone)) {
-      Alert.alert(
-        "Invalid Phone Number",
-        "Please enter a valid Nigerian phone number.",
-      );
-      return;
+      nextErrors.phone = "Please enter a valid Nigerian phone number.";
     }
 
     if (!isValidPin(pin)) {
-      Alert.alert("Invalid PIN", "Your PIN must contain exactly 4 digits.");
-      return;
+      nextErrors.pin = "Your PIN must contain exactly 4 digits.";
     }
 
-    if (!doPinsMatch(pin, confirmPin)) {
-      Alert.alert("PIN Mismatch", "Your PINs do not match.");
-      return;
+    if (!confirmPin) {
+      nextErrors.confirmPin = "Please re-enter your 4-digit PIN.";
+    } else if (!doPinsMatch(pin, confirmPin)) {
+      nextErrors.confirmPin = "Your PINs do not match.";
     }
 
     if (!agreedToTerms) {
-      Alert.alert(
-        "Terms Required",
-        "Please agree to the Terms and Privacy Policy to continue.",
-      );
+      nextErrors.terms =
+        "Please agree to the Terms and Privacy Policy to continue.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    setErrors({});
     router.push({
       pathname: "/(auth)/verify-method",
       params: {
@@ -101,10 +116,9 @@ export default function CreateAccountScreen() {
           showsVerticalScrollIndicator={false}
         >
           <OnboardingHeader
-            showBack={false}
+            showBack
             step={1}
             totalSteps={totalSteps}
-            logoHeight={100}
           />
 
           <Text style={styles.heading}>Create Your Account</Text>
@@ -120,52 +134,71 @@ export default function CreateAccountScreen() {
           <View style={styles.field}>
             <Text style={styles.label}>Full Name</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, Boolean(errors.fullName) && styles.inputError]}
               placeholder="Enter Your Name"
               placeholderTextColor={colors.textLight}
               value={fullName}
-              onChangeText={setFullName}
+              onChangeText={(value) => {
+                setFullName(value);
+                clearFieldError("fullName");
+              }}
               autoCapitalize="words"
             />
+            <FieldError message={errors.fullName} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Email</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, Boolean(errors.email) && styles.inputError]}
               placeholder="Enter Your Email Address"
               placeholderTextColor={colors.textLight}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(value) => {
+                setEmail(value);
+                clearFieldError("email");
+              }}
               keyboardType="email-address"
               autoCapitalize="none"
             />
+            <FieldError message={errors.email} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Phone Number</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, Boolean(errors.phone) && styles.inputError]}
               placeholder="Enter Your Phone Number"
               placeholderTextColor={colors.textLight}
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(value) => {
+                setPhone(value);
+                clearFieldError("phone");
+              }}
               keyboardType="phone-pad"
               maxLength={14}
             />
+            <FieldError message={errors.phone} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Create a Pin</Text>
-            <View style={styles.pinInputContainer}>
+            <View
+              style={[
+                styles.pinInputContainer,
+                Boolean(errors.pin) && styles.inputError,
+              ]}
+            >
               <TextInput
                 style={styles.pinInput}
                 placeholder="Enter Your 4-digit Pin"
                 placeholderTextColor={colors.textLight}
                 value={pin}
-                onChangeText={(value) =>
-                  setPin(value.replace(/\D/g, "").slice(0, 4))
-                }
+                onChangeText={(value) => {
+                  setPin(value.replace(/\D/g, "").slice(0, 4));
+                  clearFieldError("pin");
+                  clearFieldError("confirmPin");
+                }}
                 keyboardType="number-pad"
                 secureTextEntry={!showPin}
                 maxLength={4}
@@ -183,19 +216,26 @@ export default function CreateAccountScreen() {
                 />
               </TouchableOpacity>
             </View>
+            <FieldError message={errors.pin} />
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>Confirm Your Pin</Text>
-            <View style={styles.pinInputContainer}>
+            <View
+              style={[
+                styles.pinInputContainer,
+                Boolean(errors.confirmPin) && styles.inputError,
+              ]}
+            >
               <TextInput
                 style={styles.pinInput}
                 placeholder="Re-enter Your 4-digit Pin"
                 placeholderTextColor={colors.textLight}
                 value={confirmPin}
-                onChangeText={(value) =>
-                  setConfirmPin(value.replace(/\D/g, "").slice(0, 4))
-                }
+                onChangeText={(value) => {
+                  setConfirmPin(value.replace(/\D/g, "").slice(0, 4));
+                  clearFieldError("confirmPin");
+                }}
                 keyboardType="number-pad"
                 secureTextEntry={!showConfirmPin}
                 maxLength={4}
@@ -213,29 +253,37 @@ export default function CreateAccountScreen() {
                 />
               </TouchableOpacity>
             </View>
+            <FieldError message={errors.confirmPin} />
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={styles.termsRow}
-            onPress={() => setAgreedToTerms((prev) => !prev)}
-          >
-            <View
-              style={[
-                styles.checkbox,
-                agreedToTerms && styles.checkboxChecked,
-              ]}
+          <View style={styles.termsBlock}>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              style={styles.termsRow}
+              onPress={() => {
+                setAgreedToTerms((prev) => !prev);
+                clearFieldError("terms");
+              }}
             >
-              {agreedToTerms && <Text style={styles.checkmark}>✓</Text>}
-            </View>
-            <Text style={styles.termsText}>
-              I agree to the Terms and Privacy Policy
-            </Text>
-          </TouchableOpacity>
+              <View
+                style={[
+                  styles.checkbox,
+                  agreedToTerms && styles.checkboxChecked,
+                  Boolean(errors.terms) && !agreedToTerms && styles.checkboxError,
+                ]}
+              >
+                {agreedToTerms && <Text style={styles.checkmark}>✓</Text>}
+              </View>
+              <Text style={styles.termsText}>
+                I agree to the Terms and Privacy Policy
+              </Text>
+            </TouchableOpacity>
+            <FieldError message={errors.terms} />
+          </View>
 
           <AppButton
             title="Create Account"
-            variant="secondary"
+            variant="outline"
             onPress={handleCreateAccount}
           />
         </ScrollView>
@@ -312,6 +360,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
+  inputError: {
+    borderColor: colors.error,
+  },
   pinInput: {
     flex: 1,
     fontSize: typography.fontSize.body,
@@ -321,6 +372,10 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.sm,
     justifyContent: "center",
     alignItems: "center",
+  },
+  termsBlock: {
+    width: "100%",
+    gap: spacing.xs,
   },
   termsRow: {
     flexDirection: "row",
@@ -341,6 +396,9 @@ const styles = StyleSheet.create({
   checkboxChecked: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
+  },
+  checkboxError: {
+    borderColor: colors.error,
   },
   checkmark: {
     color: colors.white,

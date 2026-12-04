@@ -15,6 +15,7 @@ import { CodeBoxInput } from "@/components/auth/CodeBoxInput";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { SupportFooter } from "@/components/auth/SupportFooter";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -33,6 +34,7 @@ export default function VerifyOtpScreen() {
   const displayStep = role === "wholesaler" ? 2 : 3;
 
   const [otp, setOtp] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
 
   useEffect(() => {
@@ -49,6 +51,7 @@ export default function VerifyOtpScreen() {
     if (countdown > 0) return;
 
     setOtp("");
+    setOtpError(null);
     setCountdown(45);
     Alert.alert(
       "Verification Code Sent",
@@ -58,21 +61,17 @@ export default function VerifyOtpScreen() {
 
   const handleVerify = () => {
     if (otp.length !== 6) {
-      Alert.alert(
-        "Incomplete Code",
-        "Please enter the 6-digit verification code.",
-      );
+      setOtpError("Please enter the 6-digit verification code.");
       return;
     }
 
+    setOtpError(null);
     Keyboard.dismiss();
 
-    if (role === "retailer") {
-      router.replace("/(auth)/shop-setup");
-      return;
-    }
-
-    router.push("/(auth)/wholesaler-business");
+    router.replace({
+      pathname: "/(auth)/verify-success",
+      params: { accountType: role },
+    });
   };
 
   return (
@@ -87,7 +86,6 @@ export default function VerifyOtpScreen() {
           showBack
           step={displayStep}
           totalSteps={totalSteps}
-          logoHeight={115}
         />
 
         <Text style={styles.heading}>{"Enter\nverification\ncode"}</Text>
@@ -97,7 +95,19 @@ export default function VerifyOtpScreen() {
           number. Enter the code below to verify your account.
         </Text>
 
-        <CodeBoxInput length={6} value={otp} onChangeText={setOtp} spread />
+        <View style={styles.otpField}>
+          <CodeBoxInput
+            length={6}
+            value={otp}
+            onChangeText={(value) => {
+              setOtp(value);
+              setOtpError(null);
+            }}
+            spread
+            hasError={Boolean(otpError)}
+          />
+          <FieldError message={otpError} />
+        </View>
 
         <View style={styles.resendRow}>
           <Text style={styles.resendText}>Didn&apos;t receive a code? </Text>
@@ -114,7 +124,7 @@ export default function VerifyOtpScreen() {
 
         <AppButton
           title="Verify & Continue"
-          variant="secondary"
+          variant="outline"
           onPress={handleVerify}
         />
 
@@ -156,6 +166,10 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.semiBold,
     color: colors.textSecondary,
     lineHeight: 26,
+  },
+  otpField: {
+    width: "100%",
+    gap: spacing.sm,
   },
   resendRow: {
     flexDirection: "row",

@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CodeBoxInput } from "@/components/auth/CodeBoxInput";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -25,20 +26,36 @@ import { doPinsMatch, isValidPin } from "@/utils/validators";
 export default function ResetPinNewScreen() {
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
+  const [newPinError, setNewPinError] = useState<string | null>(null);
+  const [confirmPinError, setConfirmPinError] = useState<string | null>(null);
 
   const handleSavePassword = () => {
-    if (!newPin || !confirmPin) {
-      Alert.alert("Missing Details", "Please enter and confirm your new PIN.");
+    let nextNewPinError: string | null = null;
+    let nextConfirmPinError: string | null = null;
+
+    if (!newPin) {
+      nextNewPinError = "Please enter your new PIN.";
+    } else if (!isValidPin(newPin)) {
+      nextNewPinError = "Your PIN must contain exactly 4 digits.";
+    }
+
+    if (!confirmPin) {
+      nextConfirmPinError = "Please confirm your new PIN.";
+    } else if (!doPinsMatch(newPin, confirmPin)) {
+      nextConfirmPinError = "Your PINs do not match.";
+    }
+
+    if (nextNewPinError || nextConfirmPinError) {
+      setNewPinError(nextNewPinError);
+      setConfirmPinError(nextConfirmPinError);
       return;
     }
 
-    if (!isValidPin(newPin)) {
-      Alert.alert("Invalid PIN", "Your PIN must contain exactly 4 digits.");
-      return;
-    }
+    setNewPinError(null);
+    setConfirmPinError(null);
 
-    if (!doPinsMatch(newPin, confirmPin)) {
-      Alert.alert("PIN Mismatch", "Your PINs do not match.");
+    if (Platform.OS === "web") {
+      router.replace("/(auth)/login");
       return;
     }
 
@@ -66,13 +83,23 @@ export default function ResetPinNewScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack logoHeight={115} />
+          <OnboardingHeader showBack />
 
           <Text style={styles.title}>Choose a new pin</Text>
 
           <View style={styles.field}>
             <Text style={styles.label}>New Pin</Text>
-            <CodeBoxInput length={4} value={newPin} onChangeText={setNewPin} />
+            <CodeBoxInput
+              length={4}
+              value={newPin}
+              onChangeText={(value) => {
+                setNewPin(value);
+                setNewPinError(null);
+                setConfirmPinError(null);
+              }}
+              hasError={Boolean(newPinError)}
+            />
+            <FieldError message={newPinError} />
             <Text style={styles.helperText}>4 characters</Text>
           </View>
 
@@ -81,8 +108,13 @@ export default function ResetPinNewScreen() {
             <CodeBoxInput
               length={4}
               value={confirmPin}
-              onChangeText={setConfirmPin}
+              onChangeText={(value) => {
+                setConfirmPin(value);
+                setConfirmPinError(null);
+              }}
+              hasError={Boolean(confirmPinError)}
             />
+            <FieldError message={confirmPinError} />
           </View>
 
           <View style={styles.bottomSection}>

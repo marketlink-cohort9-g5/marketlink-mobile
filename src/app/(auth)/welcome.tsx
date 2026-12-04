@@ -47,6 +47,7 @@ export default function WelcomeScreen() {
         {/* Primary Action */}
         <AppButton
           title="Get Started"
+          variant="accent"
           onPress={() => router.push("/(auth)/onboarding")}
         />
 
@@ -55,7 +56,7 @@ export default function WelcomeScreen() {
 
         <AppButton
           title="Sign In"
-          variant="outline"
+          variant="outlineAccent"
           onPress={() => router.push("/(auth)/login")}
         />
       </ScrollView>

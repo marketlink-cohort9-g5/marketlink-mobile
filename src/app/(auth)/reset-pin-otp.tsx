@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { CodeBoxInput } from "@/components/auth/CodeBoxInput";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -28,6 +29,7 @@ export default function ResetPinOtpScreen() {
   const phone = params.phone || "+234 8145232323";
 
   const [otp, setOtp] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(45);
 
   useEffect(() => {
@@ -51,6 +53,7 @@ export default function ResetPinOtpScreen() {
 
     setCountdown(45);
     setOtp("");
+    setOtpError(null);
     Alert.alert(
       "Code Requested",
       "Your new verification code has been requested.",
@@ -59,13 +62,11 @@ export default function ResetPinOtpScreen() {
 
   const handleContinue = () => {
     if (otp.length !== 6) {
-      Alert.alert(
-        "Incomplete Code",
-        "Please enter the complete 6-digit verification code.",
-      );
+      setOtpError("Please enter the complete 6-digit verification code.");
       return;
     }
 
+    setOtpError(null);
     Keyboard.dismiss();
     router.replace("/(auth)/reset-pin-new");
   };
@@ -82,7 +83,7 @@ export default function ResetPinOtpScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack logoHeight={115} />
+          <OnboardingHeader showBack />
 
           <Text style={styles.title}>Check Your Phone</Text>
 
@@ -90,7 +91,19 @@ export default function ResetPinOtpScreen() {
             We sent a 6-digit code to {phone}. Enter it to continue.
           </Text>
 
-          <CodeBoxInput length={6} value={otp} onChangeText={setOtp} spread />
+          <View style={styles.otpField}>
+            <CodeBoxInput
+              length={6}
+              value={otp}
+              onChangeText={(value) => {
+                setOtp(value);
+                setOtpError(null);
+              }}
+              spread
+              hasError={Boolean(otpError)}
+            />
+            <FieldError message={otpError} />
+          </View>
 
           <View style={styles.resendRow}>
             <Text style={styles.resendText}>Didn&apos;t receive a code? </Text>
@@ -116,7 +129,7 @@ export default function ResetPinOtpScreen() {
           <View style={styles.bottomSection}>
             <AppButton
               title="Continue"
-              variant="secondary"
+              variant="outline"
               onPress={handleContinue}
             />
           </View>
@@ -156,6 +169,10 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.body,
     lineHeight: 22,
     color: colors.text,
+  },
+  otpField: {
+    width: "100%",
+    gap: spacing.sm,
   },
   resendRow: {
     flexDirection: "row",

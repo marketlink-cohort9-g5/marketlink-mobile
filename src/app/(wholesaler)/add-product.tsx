@@ -16,6 +16,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppButton } from "@/components/ui/AppButton";
 import { BackButton } from "@/components/ui/BackButton";
+import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -33,6 +34,12 @@ const CATALOGUE_TEMPLATES = [
   },
 ] as const;
 
+interface ProductErrors {
+  price?: string;
+  stock?: string;
+  minOrder?: string;
+}
+
 /**
  * Wholesaler catalogue product addition screen matching Figma Wholesaler Add a Product.
  */
@@ -42,6 +49,13 @@ export default function WholesalerAddProductScreen() {
   const [price, setPrice] = useState("40,500");
   const [stock, setStock] = useState("120");
   const [minOrder, setMinOrder] = useState("5");
+  const [errors, setErrors] = useState<ProductErrors>({});
+
+  const clearFieldError = (field: keyof ProductErrors) => {
+    setErrors((prev) =>
+      prev[field] ? { ...prev, [field]: undefined } : prev,
+    );
+  };
 
   const filteredTemplates = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -52,15 +66,30 @@ export default function WholesalerAddProductScreen() {
   }, [query]);
 
   const handleSaveProduct = () => {
-    if (!price.trim() || !stock.trim() || !minOrder.trim()) {
-      Alert.alert(
-        "Missing Details",
-        "Please enter price, stock quantity, and minimum order.",
-      );
+    const nextErrors: ProductErrors = {};
+
+    if (!price.trim()) {
+      nextErrors.price = "Enter a price per carton.";
+    }
+    if (!stock.trim()) {
+      nextErrors.stock = "Enter stock quantity.";
+    }
+    if (!minOrder.trim()) {
+      nextErrors.minOrder = "Enter minimum order quantity.";
+    }
+
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
 
+    setErrors({});
     const picked = CATALOGUE_TEMPLATES.find((item) => item.id === selectedId);
+    if (Platform.OS === "web") {
+      router.back();
+      return;
+    }
+
     Alert.alert(
       "Product Saved",
       `${picked?.name || "Product"} has been saved to your store catalogue.`,
@@ -85,7 +114,7 @@ export default function WholesalerAddProductScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <BackButton />
+          <BackButton label="Prices" />
 
           <View style={styles.card}>
             <Text style={styles.heading}>Add a Product</Text>
@@ -146,36 +175,61 @@ export default function WholesalerAddProductScreen() {
               <View style={styles.halfField}>
                 <Text style={styles.fieldLabel}>Price per carton (₦)</Text>
                 <TextInput
-                  style={styles.fieldInput}
+                  style={[
+                    styles.fieldInput,
+                    Boolean(errors.price) && styles.inputError,
+                  ]}
                   value={price}
-                  onChangeText={setPrice}
+                  onChangeText={(value) => {
+                    setPrice(value);
+                    clearFieldError("price");
+                  }}
                   keyboardType="numeric"
                 />
+                <FieldError message={errors.price} />
               </View>
 
               <View style={styles.halfField}>
                 <Text style={styles.fieldLabel}>Stock (cartons)</Text>
                 <TextInput
-                  style={styles.fieldInput}
+                  style={[
+                    styles.fieldInput,
+                    Boolean(errors.stock) && styles.inputError,
+                  ]}
                   value={stock}
-                  onChangeText={setStock}
+                  onChangeText={(value) => {
+                    setStock(value);
+                    clearFieldError("stock");
+                  }}
                   keyboardType="numeric"
                 />
+                <FieldError message={errors.stock} />
               </View>
             </View>
 
             <View style={styles.fullField}>
               <Text style={styles.fieldLabel}>Minimum order (cartons)</Text>
               <TextInput
-                style={styles.fieldInput}
+                style={[
+                  styles.fieldInput,
+                  Boolean(errors.minOrder) && styles.inputError,
+                ]}
                 value={minOrder}
-                onChangeText={setMinOrder}
+                onChangeText={(value) => {
+                  setMinOrder(value);
+                  clearFieldError("minOrder");
+                }}
                 keyboardType="numeric"
               />
+              <FieldError message={errors.minOrder} />
             </View>
           </View>
 
-          <AppButton title="Save Product" onPress={handleSaveProduct} />
+          <AppButton
+            title="Add to my store"
+            variant="accent"
+            onPress={handleSaveProduct}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -204,7 +258,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
@@ -228,13 +282,13 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 44,
     borderWidth: 1,
-    borderColor: "#d9e1dc",
+    borderColor: colors.borderMuted,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   searchInput: {
     flex: 1,
@@ -290,6 +344,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: typography.fontSize.body,
     color: colors.text,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+  },
+  inputError: {
+    borderColor: colors.error,
   },
 });
