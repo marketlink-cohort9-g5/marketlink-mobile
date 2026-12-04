@@ -63,7 +63,6 @@ export default function ResetPinScreen() {
             showBack
             backLabel="Back to log in"
             onBackPress={() => router.replace("/(auth)/login")}
-            logoHeight={115}
           />
 
           <Text style={styles.title}>Reset Your Pin</Text>

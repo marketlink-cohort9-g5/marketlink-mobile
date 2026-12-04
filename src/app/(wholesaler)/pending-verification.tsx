@@ -75,6 +75,7 @@ export default function WholesalerPendingVerificationScreen() {
           </Text>
           <AppButton
             title="Add Products"
+            variant="accent"
             style={styles.addProductsSpacing}
             onPress={() => router.push("/(wholesaler)/add-product")}
           />
@@ -122,7 +123,9 @@ const styles = StyleSheet.create({
   },
   headerCard: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.lg,
     gap: spacing.sm,
@@ -167,7 +170,9 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.lg,
     gap: spacing.md,

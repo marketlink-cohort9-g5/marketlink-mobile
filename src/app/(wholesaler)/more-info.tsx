@@ -118,6 +118,7 @@ export default function WholesalerMoreInfoScreen() {
         <View style={styles.bottomActions}>
           <AppButton
             title="Send updated details"
+            variant="accent"
             onPress={handleSendDetails}
           />
 
@@ -147,7 +148,9 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.lg,
     gap: spacing.sm,

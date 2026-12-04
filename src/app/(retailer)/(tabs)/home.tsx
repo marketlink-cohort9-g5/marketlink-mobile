@@ -117,6 +117,7 @@ export default function RetailerHomeScreen() {
 
                 <AppButton
                   title="Add to Cart"
+                  variant="accent"
                   size="sm"
                   onPress={() => handleAddToCart(product)}
                 />
@@ -191,13 +192,13 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 44,
     borderWidth: 1,
-    borderColor: "#d9e1dc",
+    borderColor: colors.borderMuted,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   searchPlaceholder: {
     fontSize: typography.fontSize.body,
@@ -217,7 +218,7 @@ const styles = StyleSheet.create({
   },
   productCard: {
     width: 168,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: "#e5eae6",
     borderRadius: 12,
@@ -231,7 +232,7 @@ const styles = StyleSheet.create({
     height: 110,
     borderRadius: 8,
     borderWidth: 3,
-    borderColor: colors.surface,
+    borderColor: colors.surfaceMuted,
     backgroundColor: colors.white,
     overflow: "hidden",
   },
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
     width: "31%",
     height: 80,
     borderRadius: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.categorySurface,
     paddingHorizontal: spacing.xs,
     alignItems: "center",
     justifyContent: "center",

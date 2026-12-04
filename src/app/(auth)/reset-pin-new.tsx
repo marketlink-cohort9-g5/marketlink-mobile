@@ -83,7 +83,7 @@ export default function ResetPinNewScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack logoHeight={115} />
+          <OnboardingHeader showBack />
 
           <Text style={styles.title}>Choose a new pin</Text>
 

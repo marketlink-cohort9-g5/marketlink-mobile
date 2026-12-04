@@ -83,7 +83,7 @@ export default function ResetPinOtpScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack logoHeight={115} />
+          <OnboardingHeader showBack />
 
           <Text style={styles.title}>Check Your Phone</Text>
 
@@ -129,7 +129,7 @@ export default function ResetPinOtpScreen() {
           <View style={styles.bottomSection}>
             <AppButton
               title="Continue"
-              variant="secondary"
+              variant="outline"
               onPress={handleContinue}
             />
           </View>

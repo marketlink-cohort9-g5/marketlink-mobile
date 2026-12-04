@@ -114,7 +114,7 @@ export default function WholesalerAddProductScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <BackButton />
+          <BackButton label="Prices" />
 
           <View style={styles.card}>
             <Text style={styles.heading}>Add a Product</Text>
@@ -225,7 +225,11 @@ export default function WholesalerAddProductScreen() {
             </View>
           </View>
 
-          <AppButton title="Save Product" onPress={handleSaveProduct} />
+          <AppButton
+            title="Add to my store"
+            variant="accent"
+            onPress={handleSaveProduct}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -254,7 +258,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
@@ -278,13 +282,13 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 44,
     borderWidth: 1,
-    borderColor: "#d9e1dc",
+    borderColor: colors.borderMuted,
     borderRadius: 8,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
     paddingHorizontal: spacing.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   searchInput: {
     flex: 1,
@@ -340,7 +344,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: typography.fontSize.body,
     color: colors.text,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
   },
   inputError: {
     borderColor: colors.error,

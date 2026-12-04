@@ -67,7 +67,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.lg,
     gap: spacing.xs,
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   actionButton: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
@@ -96,7 +98,7 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   logoutButton: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.error,
     borderRadius: 8,

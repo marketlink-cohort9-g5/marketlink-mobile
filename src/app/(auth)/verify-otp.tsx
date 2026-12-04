@@ -68,12 +68,10 @@ export default function VerifyOtpScreen() {
     setOtpError(null);
     Keyboard.dismiss();
 
-    if (role === "retailer") {
-      router.replace("/(auth)/shop-setup");
-      return;
-    }
-
-    router.push("/(auth)/wholesaler-business");
+    router.replace({
+      pathname: "/(auth)/verify-success",
+      params: { accountType: role },
+    });
   };
 
   return (
@@ -88,7 +86,6 @@ export default function VerifyOtpScreen() {
           showBack
           step={displayStep}
           totalSteps={totalSteps}
-          logoHeight={115}
         />
 
         <Text style={styles.heading}>{"Enter\nverification\ncode"}</Text>
@@ -127,7 +124,7 @@ export default function VerifyOtpScreen() {
 
         <AppButton
           title="Verify & Continue"
-          variant="secondary"
+          variant="outline"
           onPress={handleVerify}
         />
 

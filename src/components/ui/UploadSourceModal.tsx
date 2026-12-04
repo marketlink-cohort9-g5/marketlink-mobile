@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 8,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.categorySurface,
     alignItems: "center",
     justifyContent: "center",
   },

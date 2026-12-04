@@ -81,7 +81,7 @@ export default function ShopSetupScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack logoHeight={100} />
+          <OnboardingHeader showBack />
 
           <Text style={styles.title}>Set Up Your Shop</Text>
 

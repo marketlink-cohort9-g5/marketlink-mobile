@@ -69,7 +69,7 @@ export default function VerifyMethodScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <OnboardingHeader showBack step={2} totalSteps={totalSteps} logoHeight={115} />
+        <OnboardingHeader showBack step={2} totalSteps={totalSteps} />
 
         <Text style={styles.heading}>{"Verify Your\nAccount"}</Text>
 
@@ -104,7 +104,7 @@ export default function VerifyMethodScreen() {
 
         <AppButton
           title="Continue"
-          variant="secondary"
+          variant="outline"
           onPress={handleContinue}
         />
 
@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
   },
   optionCardSelected: {
     borderWidth: 2,
-    borderColor: "#16834b",
+    borderColor: colors.primary,
   },
   radioOuter: {
     width: 20,
@@ -179,13 +179,13 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   radioOuterSelected: {
-    borderColor: "#16834b",
+    borderColor: colors.primary,
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: "#16834b",
+    backgroundColor: colors.primary,
   },
   optionTextContainer: {
     flex: 1,

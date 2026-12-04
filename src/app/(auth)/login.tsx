@@ -65,7 +65,7 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack={false} logoHeight={115} />
+          <OnboardingHeader showBack />
 
           <Text style={styles.title}>Welcome Back!</Text>
 

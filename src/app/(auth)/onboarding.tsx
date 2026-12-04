@@ -76,7 +76,7 @@ export default function OnboardingAccountTypeScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <OnboardingHeader showBack logoHeight={100} />
+        <OnboardingHeader showBack />
 
         <Text style={styles.heading}>How will you use MarketLink?</Text>
 
@@ -120,6 +120,7 @@ export default function OnboardingAccountTypeScreen() {
 
         <AppButton
           title={buttonLabel}
+          variant="accent"
           style={styles.buttonSpacing}
           onPress={handleContinue}
         />

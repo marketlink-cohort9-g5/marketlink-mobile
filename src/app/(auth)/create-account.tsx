@@ -116,10 +116,9 @@ export default function CreateAccountScreen() {
           showsVerticalScrollIndicator={false}
         >
           <OnboardingHeader
-            showBack={false}
+            showBack
             step={1}
             totalSteps={totalSteps}
-            logoHeight={100}
           />
 
           <Text style={styles.heading}>Create Your Account</Text>
@@ -284,7 +283,7 @@ export default function CreateAccountScreen() {
 
           <AppButton
             title="Create Account"
-            variant="secondary"
+            variant="outline"
             onPress={handleCreateAccount}
           />
         </ScrollView>

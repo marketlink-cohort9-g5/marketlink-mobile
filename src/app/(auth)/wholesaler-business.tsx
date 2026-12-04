@@ -133,10 +133,9 @@ export default function WholesalerBusinessScreen() {
           showsVerticalScrollIndicator={false}
         >
           <OnboardingHeader
-            showBack={false}
+            showBack
             step={3}
             totalSteps={4}
-            logoHeight={100}
           />
 
           <Text style={styles.heading}>Tell us about your business</Text>
@@ -263,6 +262,7 @@ export default function WholesalerBusinessScreen() {
 
           <AppButton
             title="Continue"
+            variant="outline"
             style={styles.continueSpacing}
             onPress={handleContinue}
           />

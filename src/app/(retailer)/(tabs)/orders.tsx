@@ -124,7 +124,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   emptyCard: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.xl,
     gap: spacing.md,
@@ -144,7 +146,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   itemCard: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.lg,
     flexDirection: "row",
@@ -180,7 +184,9 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   summaryCard: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.lg,
     gap: spacing.md,

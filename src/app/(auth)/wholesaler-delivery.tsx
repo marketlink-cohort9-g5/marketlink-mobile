@@ -97,7 +97,7 @@ export default function WholesalerDeliveryScreen() {
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <OnboardingHeader showBack step={4} totalSteps={4} logoHeight={100} />
+        <OnboardingHeader showBack step={4} totalSteps={4} />
 
         <Text style={styles.heading}>Pickup &amp; Delivery</Text>
 
@@ -188,6 +188,7 @@ export default function WholesalerDeliveryScreen() {
 
         <AppButton
           title="Continue"
+          variant="accent"
           style={styles.continueSpacing}
           onPress={handleContinue}
         />
@@ -235,10 +236,10 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "transparent",
+    borderColor: colors.border,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.xl,
     gap: 22,
