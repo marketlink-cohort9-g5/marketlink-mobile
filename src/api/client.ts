@@ -1,5 +1,5 @@
 import axios from "axios";
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "../utils/secureStorage";
 
 const TOKEN_KEY = "marketlink_auth_token";
 
@@ -23,7 +23,7 @@ const apiClient = axios.create({
 // Attach the saved authentication token to requests.
 apiClient.interceptors.request.use(
   async (config) => {
-    const token = await SecureStore.getItemAsync(TOKEN_KEY);
+    const token = await SecureStore.getItem(TOKEN_KEY);
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

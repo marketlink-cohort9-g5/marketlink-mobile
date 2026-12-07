@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 
-import * as SecureStore from "expo-secure-store";
+import * as SecureStore from "../utils/secureStorage";
 
 import type { User } from "../types";
 
@@ -33,8 +33,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        const savedToken = await SecureStore.getItemAsync(TOKEN_KEY);
-        const savedUser = await SecureStore.getItemAsync(USER_KEY);
+        const savedToken = await SecureStore.getItem(TOKEN_KEY);
+        const savedUser = await SecureStore.getItem(USER_KEY);
 
         if (savedToken && savedUser) {
           setToken(savedToken);
@@ -52,8 +52,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Save a new login session securely.
   const setSession = async (newToken: string, newUser: User): Promise<void> => {
-    await SecureStore.setItemAsync(TOKEN_KEY, newToken);
-    await SecureStore.setItemAsync(USER_KEY, JSON.stringify(newUser));
+    await SecureStore.setItem(TOKEN_KEY, newToken);
+    await SecureStore.setItem(USER_KEY, JSON.stringify(newUser));
 
     setToken(newToken);
     setUser(newUser);
@@ -61,8 +61,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Remove the current login session.
   const signOut = async (): Promise<void> => {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
-    await SecureStore.deleteItemAsync(USER_KEY);
+    await SecureStore.deleteItem(TOKEN_KEY);
+    await SecureStore.deleteItem(USER_KEY);
 
     setToken(null);
     setUser(null);

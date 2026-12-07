@@ -140,6 +140,86 @@ export const upsertStoreProducts = async (
   }
 };
 
+// Retrieve all products from SQLite
+export const getProducts = async (db: SQLiteDatabase): Promise<Product[]> => {
+  return db.getAllAsync<Product>(
+    `SELECT
+       id,
+       name,
+       COALESCE(brand, '') AS brand,
+       category,
+       updated_at AS updatedAt
+     FROM products
+     ORDER BY name ASC;`,
+  );
+};
+
+// Retrieve all pack sizes from SQLite
+export const getPackSizes = async (db: SQLiteDatabase): Promise<PackSize[]> => {
+  return db.getAllAsync<PackSize>(
+    `SELECT
+       id,
+       product_id AS productId,
+       unit,
+       quantity_value AS quantity,
+       label
+     FROM pack_sizes
+     ORDER BY label ASC;`,
+  );
+};
+
+// Retrieve all wholesalers from SQLite
+export const getWholesalers = async (
+  db: SQLiteDatabase,
+): Promise<Wholesaler[]> => {
+  const rows = await db.getAllAsync<{
+    id: string;
+    name: string;
+    verified: number;
+    rating: number;
+    location: string;
+    distanceKm: number;
+    deliveryZones: string;
+  }>(
+    `SELECT
+       id,
+       name,
+       verified,
+       rating,
+       market_location AS location,
+       distance_km AS distanceKm,
+       delivery_zones_json AS deliveryZones
+     FROM wholesalers
+     ORDER BY name ASC;`,
+  );
+
+  return rows.map((row) => ({
+    ...row,
+    verified: Boolean(row.verified),
+    deliveryZones: JSON.parse(row.deliveryZones || "[]") as string[],
+  }));
+};
+
+// Retrieve all wholesaler product listings from SQLite
+export const getStoreProducts = async (
+  db: SQLiteDatabase,
+): Promise<StoreProduct[]> => {
+  return db.getAllAsync<StoreProduct>(
+    `SELECT
+       id,
+       wholesaler_id AS wholesalerId,
+       product_id AS productId,
+       pack_size_id AS packSizeId,
+       price,
+       price_per_unit AS pricePerUnit,
+       moq,
+       stock_level AS stock,
+       price_updated_at AS updatedAt
+     FROM store_products
+     ORDER BY price ASC;`,
+  );
+};
+
 // Search cached products
 export const searchProducts = async (
   db: SQLiteDatabase,

@@ -1,9 +1,10 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 
-import type { Product, Wholesaler, StoreProduct } from "../../types";
+import type { Product, PackSize, Wholesaler, StoreProduct } from "../../types";
 
 interface CatalogueState {
   products: Product[];
+  packSizes: PackSize[];
   wholesalers: Wholesaler[];
   storeProducts: StoreProduct[];
   isLoading: boolean;
@@ -13,6 +14,7 @@ interface CatalogueState {
 
 const initialState: CatalogueState = {
   products: [],
+  packSizes: [],
   wholesalers: [],
   storeProducts: [],
   isLoading: false,
@@ -37,15 +39,21 @@ const catalogueSlice = createSlice({
       state.storeProducts = action.payload;
     },
 
+    setPackSizes: (state, action: PayloadAction<PackSize[]>) => {
+      state.packSizes = action.payload;
+    },
+
     setCatalogue: (
       state,
       action: PayloadAction<{
         products: Product[];
+        packSizes: PackSize[];
         wholesalers: Wholesaler[];
         storeProducts: StoreProduct[];
       }>,
     ) => {
       state.products = action.payload.products;
+      state.packSizes = action.payload.packSizes;
       state.wholesalers = action.payload.wholesalers;
       state.storeProducts = action.payload.storeProducts;
       state.error = null;
@@ -71,6 +79,7 @@ const catalogueSlice = createSlice({
 
 export const {
   setProducts,
+  setPackSizes,
   setWholesalers,
   setStoreProducts,
   setCatalogue,
@@ -82,6 +91,9 @@ export const {
 
 export const selectProducts = (state: { catalogue: CatalogueState }) =>
   state.catalogue.products;
+
+export const selectPackSizes = (state: { catalogue: CatalogueState }) =>
+  state.catalogue.packSizes;
 
 export const selectWholesalers = (state: { catalogue: CatalogueState }) =>
   state.catalogue.wholesalers;

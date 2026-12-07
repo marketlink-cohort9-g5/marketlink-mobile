@@ -33,6 +33,9 @@ export interface User {
   email?: string;
   role: UserRole;
   isVerified: boolean;
+  shopName?: string;
+  shopType?: string;
+  shopAddress?: string;
 }
 
 //RETAILER PROFILE

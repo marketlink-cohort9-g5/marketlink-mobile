@@ -6,6 +6,7 @@ import notificationsReducer from "./slices/notificationsSlice";
 import ordersReducer from "./slices/ordersSlice";
 import savedReducer from "./slices/savedSlice";
 
+//Each reducer manages a particular part of the application's state.
 export const store = configureStore({
   reducer: {
     cart: cartReducer,

@@ -39,7 +39,15 @@ export default function VerifyOTPScreen() {
       return;
     }
 
-    router.push("/(auth)/shop-setup" as any);
+    router.push({
+      pathname: "/(auth)/otp-success" as any,
+      params: {
+        role: params.role,
+        fullName: params.fullName,
+        email: params.email,
+        phone: params.phone,
+      },
+    });
   };
 
   const handleResend = () => {
@@ -241,8 +249,8 @@ const styles = StyleSheet.create({
   otpBox: {
     flex: 1,
     height: 58,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.primary,
     borderRadius: 10,
     justifyContent: "center",
     alignItems: "center",

@@ -1,54 +1,58 @@
 import { router } from "expo-router";
+import { useEffect, useRef, useState } from "react";
 import {
-  Alert,
-  Image,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
+  useWindowDimensions,
+  type ScrollViewInstance,
 } from "react-native";
-import { categories } from "../../../src/mocks/categories";
-import { popularProducts } from "../../../src/mocks/retailerCatalogue";
-import { useAppDispatch } from "../../../src/store/hooks";
-import { addToCart } from "../../../src/store/slices/cartSlice";
+import { useAuth } from "../../../src/context/AuthContext";
 import { colors } from "../../../src/theme/colors";
 import { spacing } from "../../../src/theme/spacing";
-import { formatCurrency } from "../../../src/utils/format";
+import { tips } from "../../../src/utils/tips";
 
 export default function RetailerHomeScreen() {
-  const dispatch = useAppDispatch();
+  // Access the authenticated user from the AuthContext
+  const { user } = useAuth();
 
-  const handleAddToCart = (product: (typeof popularProducts)[number]) => {
-    dispatch(
-      addToCart({
-        id: product.storeProductId,
-        wholesalerId: "wholesaler-mama-bisi",
-        storeProductId: product.storeProductId,
-        productName: product.name,
-        packLabel: product.packLabel,
-        quantity: 1,
-        unitPrice: product.price,
-      }),
-    );
+  // State to track the active tip index for the MarketLink Tips section
+  const [activeTipIndex, setActiveTipIndex] = useState(0);
+  const tipScrollRef = useRef<ScrollViewInstance | null>(null);
+  const { width: windowWidth } = useWindowDimensions();
+  const bannerWidth = windowWidth - 48;
 
-    Alert.alert(
-      "Added to Cart",
-      `${product.name} has been added to your cart.`,
-    );
+  // useEffect to automatically scroll through the tips every 4.5 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setActiveTipIndex((currentIndex) => {
+        const nextIndex = (currentIndex + 1) % tips.length;
+
+        tipScrollRef.current?.scrollTo({
+          x: nextIndex * bannerWidth,
+          animated: true,
+        });
+
+        return nextIndex;
+      });
+    }, 4500);
+
+    return () => clearInterval(interval);
+  }, [bannerWidth]);
+
+  //Manual swipe handler to update the active tip index when the user scrolls through the tips
+  const handleTipScrollEnd = (
+    event: NativeSyntheticEvent<NativeScrollEvent>,
+  ) => {
+    const index = Math.round(event.nativeEvent.contentOffset.x / bannerWidth);
+
+    setActiveTipIndex(index);
   };
 
-  const handleCategoryPress = (category: string) => {
-    router.push({
-      pathname: "/(retailer)/(tabs)/search",
-      params: { category },
-    } as any);
-  };
-
-  const handleSearch = () => {
-    router.push("/(retailer)/(tabs)/search" as any);
-  };
   return (
     <View style={styles.container}>
       <ScrollView
@@ -58,8 +62,10 @@ export default function RetailerHomeScreen() {
         {/* Welcome Header */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.welcomeText}>Welcome</Text>
-            <Text style={styles.shopName}>Ade Provision Store</Text>
+            <Text style={styles.welcomeText}>Welcome,</Text>
+            <Text style={styles.shopName}>
+              {user?.name?.split(" ")[0] ?? "Retailer"} 👋
+            </Text>
           </View>
 
           <Pressable
@@ -70,87 +76,104 @@ export default function RetailerHomeScreen() {
           </Pressable>
         </View>
 
-        {/* Search Bar */}
-        <Pressable style={styles.searchContainer} onPress={handleSearch}>
-          <Text style={styles.searchIcon}>⌕</Text>
-          <TextInput
-            placeholder="Search"
-            placeholderTextColor={colors.textLight}
-            style={styles.searchInput}
-            editable={true}
-            pointerEvents="none"
-          />
-        </Pressable>
-
-        {/* Popular Products */}
+        {/* Quick Actions */}
         <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Popular Products</Text>
+          <Text style={styles.sectionTitle}>Quick Actions</Text>
+
+          <View style={styles.quickActionsGrid}>
+            <Pressable
+              style={styles.quickActionCard}
+              onPress={() =>
+                router.push("/(retailer)/(tabs)/categories" as any)
+              }
+            >
+              <Text style={styles.quickActionIcon}>🛍️</Text>
+              <Text style={styles.quickActionTitle}>Browse Products</Text>
+              <Text style={styles.quickActionSubtitle}>
+                Explore wholesale goods
+              </Text>
+            </Pressable>
 
             <Pressable
-              onPress={() => router.push("/(retailer)/(tabs)/search" as any)}
+              style={styles.quickActionCard}
+              onPress={() => router.push("/(retailer)/orders" as any)}
             >
-              <Text style={styles.seeAll}>See all</Text>
+              <Text style={styles.quickActionIcon}>📦</Text>
+              <Text style={styles.quickActionTitle}>My Orders</Text>
+              <Text style={styles.quickActionSubtitle}>
+                Track your purchases
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.quickActionCard}
+              onPress={() => router.push("/(retailer)/saved" as any)}
+            >
+              <Text style={styles.quickActionIcon}>❤️</Text>
+              <Text style={styles.quickActionTitle}>Saved Products</Text>
+              <Text style={styles.quickActionSubtitle}>
+                View your favourites
+              </Text>
+            </Pressable>
+
+            <Pressable
+              style={styles.quickActionCard}
+              onPress={() => router.push("/(retailer)/(tabs)/cart" as any)}
+            >
+              <Text style={styles.quickActionIcon}>🛒</Text>
+              <Text style={styles.quickActionTitle}>My Cart</Text>
+              <Text style={styles.quickActionSubtitle}>
+                Review your selections
+              </Text>
             </Pressable>
           </View>
+        </View>
+
+        {/* MarketLink Tips */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>MarketLink Tips</Text>
 
           <ScrollView
+            ref={tipScrollRef}
             horizontal
+            pagingEnabled
+            snapToInterval={bannerWidth}
+            snapToAlignment="start"
+            decelerationRate="fast"
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.productList}
+            onMomentumScrollEnd={handleTipScrollEnd}
+            style={styles.tipsScroll}
           >
-            {popularProducts.map((product) => (
-              <View key={product.id} style={styles.productCard}>
-                <View style={styles.productImage}>
-                  <Image
-                    source={product.image}
-                    style={styles.productPhoto}
-                    resizeMode="contain"
-                  />
-                </View>
+            {tips.map((tip, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.tipCard,
+                  { width: bannerWidth - 12, marginRight: 12 },
+                ]}
+              >
+                <Text style={styles.tipIcon}>{tip.icon}</Text>
 
-                <Text style={styles.productName} numberOfLines={2}>
-                  {product.name}
+                <Text style={styles.tipTitle}>{tip.title}</Text>
+
+                <Text style={styles.tipMessage}>{tip.message}</Text>
+
+                <Text style={styles.tipCounter}>
+                  {index + 1} / {tips.length}
                 </Text>
-
-                <Text style={styles.packLabel}>{product.packLabel}</Text>
-
-                <Text style={styles.productPrice}>
-                  {formatCurrency(product.price)}
-                </Text>
-
-                <Text style={styles.wholesaler} numberOfLines={1}>
-                  Wholesaler: {product.wholesaler}
-                </Text>
-
-                <Pressable
-                  style={styles.addButton}
-                  onPress={() => handleAddToCart(product)}
-                >
-                  <Text style={styles.addButtonText}>Add to Cart</Text>
-                </Pressable>
               </View>
             ))}
           </ScrollView>
-        </View>
 
-        {/* Browse Categories */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Browse Categories</Text>
-
-          <View style={styles.categoryGrid}>
-            {categories.map((category) => (
-              <Pressable
-                key={category.name}
-                style={styles.categoryCard}
-                onPress={() => handleCategoryPress(category.name)}
-              >
-                <View style={styles.categoryIconContainer}>
-                  <Text style={styles.categoryIcon}>{category.icon}</Text>
-                </View>
-
-                <Text style={styles.categoryName}>{category.name}</Text>
-              </Pressable>
+          <View style={styles.tipDots}>
+            {tips.map((_, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.tipDot,
+                  activeTipIndex === index && styles.activeTipDot,
+                ]}
+              />
             ))}
           </View>
         </View>
@@ -202,37 +225,8 @@ const styles = StyleSheet.create({
     fontSize: 21,
   },
 
-  searchContainer: {
-    height: 54,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    backgroundColor: colors.surface,
-  },
-
-  searchIcon: {
-    fontSize: 25,
-    color: colors.textSecondary,
-    marginRight: 10,
-  },
-
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: colors.text,
-  },
-
   section: {
     gap: spacing.md,
-  },
-
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
   },
 
   sectionTitle: {
@@ -241,122 +235,96 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
 
-  seeAll: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.primary,
-  },
-
-  productList: {
-    gap: spacing.md,
-    paddingRight: 8,
-  },
-
-  productCard: {
-    width: 220,
-    minHeight: 311,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 14,
-    padding: 12,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-
-  productImage: {
-    width: "100%",
-    height: 125,
-    borderRadius: 10,
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  productPhoto: {
-    width: "100%",
-    height: "100%",
-  },
-
-  productEmoji: {
-    fontSize: 55,
-  },
-
-  productName: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.text,
-    textAlign: "center",
-    marginTop: 10,
-  },
-
-  packLabel: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    textAlign: "center",
-    marginTop: 4,
-  },
-
-  productPrice: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: colors.primary,
-    textAlign: "center",
-    marginTop: 8,
-  },
-
-  wholesaler: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    textAlign: "center",
-    marginTop: 5,
-  },
-
-  addButton: {
-    height: 42,
-    backgroundColor: colors.primary,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 12,
-  },
-
-  addButtonText: {
-    color: colors.white,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-
-  categoryGrid: {
+  quickActionsGrid: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     rowGap: 14,
   },
 
-  categoryCard: {
-    width: "31%",
-    alignItems: "center",
+  quickActionCard: {
+    width: "48%",
+    minHeight: 150,
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+    justifyContent: "center",
     gap: 8,
   },
 
-  categoryIconContainer: {
-    width: "100%",
-    aspectRatio: 1,
-    borderRadius: 12,
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
+  quickActionIcon: {
+    fontSize: 30,
+    marginBottom: 4,
+  },
+
+  quickActionTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  quickActionSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+
+  tipsScroll: {
+    marginTop: 12,
+  },
+
+  tipCard: {
+    backgroundColor: colors.primary,
+    borderRadius: 16,
+    padding: 20,
+    minHeight: 190,
     justifyContent: "center",
   },
 
-  categoryIcon: {
-    fontSize: 32,
+  tipIcon: {
+    fontSize: 28,
+    marginBottom: 12,
   },
 
-  categoryName: {
-    fontSize: 13,
+  tipTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: colors.white,
+    marginBottom: 8,
+  },
+
+  tipMessage: {
+    fontSize: 14,
+    color: colors.white,
+    lineHeight: 21,
+  },
+
+  tipCounter: {
+    fontSize: 12,
     fontWeight: "600",
-    color: colors.text,
-    textAlign: "center",
+    color: colors.accent,
+    marginTop: 14,
+  },
+
+  tipDots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 14,
+    gap: 7,
+  },
+
+  tipDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.border,
+  },
+
+  activeTipDot: {
+    width: 20,
+    backgroundColor: colors.primary,
   },
 });

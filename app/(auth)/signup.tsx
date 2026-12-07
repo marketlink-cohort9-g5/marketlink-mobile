@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   },
   createButton: {
     height: 54,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",

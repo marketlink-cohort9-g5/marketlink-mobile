@@ -1,16 +1,16 @@
 export const colors = {
-  primary: "#1B7F4B",
-  primaryDark: "#145F38",
-  primaryLight: "#E8F5ED",
+  primary: "#1D4ED8",
+  primaryDark: "#1E40AF",
+  primaryLight: "#EFF6FF",
 
-  accent: "#F5A524",
+  accent: "#F59E0B",
 
   error: "#D64545",
-  success: "#1B7F4B",
-  warning: "#F5A424",
+  success: "#1D4ED8",
+  warning: "#F59E0B",
 
-  background: "#FFFFFF",
-  surface: "#F8FAF9",
+  background: "#FDFDFE",
+  surface: "#FDFDFE",
 
   text: "#222222",
   textSecondary: "#666666",
@@ -19,6 +19,6 @@ export const colors = {
   border: "#E5E7EB",
   disabled: "#D1D5DB",
 
-  white: "#FFFFFF",
+  white: "#FDFDFE",
   black: "#000000",
 };

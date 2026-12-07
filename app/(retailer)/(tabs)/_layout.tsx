@@ -18,7 +18,7 @@ export default function RetailerTabsLayout() {
           borderTopColor: colors.border,
         },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 11,
           fontWeight: "600",
         },
       }}
@@ -34,12 +34,49 @@ export default function RetailerTabsLayout() {
       />
 
       <Tabs.Screen
+        name="categories"
+        options={{
+          title: "Categories",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ fontSize: 20, color }}>▦</Text>
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="saved"
+        options={{
+          title: "Saved",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ fontSize: 20, color }}>♡</Text>
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="cart"
+        options={{
+          title: "Cart",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ fontSize: 20, color }}>🛒</Text>
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="account"
+        options={{
+          title: "Account",
+          tabBarIcon: ({ color }) => (
+            <Text style={{ fontSize: 20, color }}>♙</Text>
+          ),
+        }}
+      />
+
+      <Tabs.Screen
         name="search"
         options={{
-          title: "Search",
-          tabBarIcon: ({ color }) => (
-            <Text style={{ fontSize: 20, color }}>⌕</Text>
-          ),
+          href: null,
         }}
       />
     </Tabs>

@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     width: "100%",
     minHeight: 52,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.accent,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
@@ -190,6 +190,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     borderWidth: 1.5,
     borderColor: colors.primary,
+    backgroundColor: colors.white,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",

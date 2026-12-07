@@ -9,7 +9,16 @@ import {
   View,
 } from "react-native";
 
-import { searchResults } from "@/mocks/retailerCatalogue";
+import { useAppSelector } from "../../../src/store/hooks";
+
+import {
+  selectPackSizes,
+  selectProducts,
+  selectStoreProducts,
+  selectWholesalers,
+} from "../../../src/store/slices/catalogueSlice";
+
+import { productImages } from "../../../src/mocks/productImages";
 import { colors } from "../../../src/theme/colors";
 import { formatCurrency } from "../../../src/utils/format";
 
@@ -19,11 +28,90 @@ export default function SearchScreen() {
   const [selectedFilter, setSelectedFilter] =
     useState<SortOption>("Lowest Price");
 
+  const products = useAppSelector(selectProducts);
+  const packSizes = useAppSelector(selectPackSizes);
+  const wholesalers = useAppSelector(selectWholesalers);
+  const storeProducts = useAppSelector(selectStoreProducts);
+
   const sortedWholesalers = useMemo(() => {
-    const results = [...searchResults];
+    const results = products
+      .filter((product) => {
+        if (selectedFilter !== "In Stock") return true;
+
+        return storeProducts.some(
+          (listing) =>
+            listing.productId === product.id && listing.stock === "In Stock",
+        );
+      })
+      .map((product) => {
+        const listings = storeProducts
+          .filter((listing) => listing.productId === product.id)
+          .map((listing) => {
+            const pack = packSizes.find(
+              (item) => item.id === listing.packSizeId,
+            );
+
+            const wholesaler = wholesalers.find(
+              (item) => item.id === listing.wholesalerId,
+            );
+
+            if (!pack || !wholesaler) return null;
+
+            return {
+              id: listing.id,
+              price: listing.price,
+              pricePerUnit: listing.pricePerUnit,
+              pack: pack.label,
+              wholesaler: wholesaler.name,
+              distance: wholesaler.distanceKm,
+              stock: listing.stock,
+              updated: listing.updatedAt,
+            };
+          })
+          .filter((item) => item !== null);
+
+        if (listings.length === 0) return null;
+
+        const bestListing = [...listings].sort((a, b) => {
+          if (selectedFilter === "Nearest") {
+            return a.distance - b.distance;
+          }
+
+          if (selectedFilter === "In Stock") {
+            if (a.stock === b.stock) {
+              return a.pricePerUnit - b.pricePerUnit;
+            }
+
+            return a.stock === "In Stock" ? -1 : 1;
+          }
+
+          return a.pricePerUnit - b.pricePerUnit;
+        })[0];
+
+        const { id: listingId, ...listingDetails } = bestListing;
+
+        return {
+          id: product.id,
+          listingId,
+          productName: product.name,
+          image:
+            product.name.toLowerCase() === "beans"
+              ? productImages.beans
+              : product.name.toLowerCase() === "vegetable oil"
+                ? productImages.oil
+                : product.name.toLowerCase() === "semovita"
+                  ? productImages.semovita
+                  : product.name.toLowerCase() === "garri"
+                    ? productImages.garri
+                    : undefined,
+          wholesalerCount: listings.length,
+          ...listingDetails,
+        };
+      })
+      .filter((item) => item !== null);
 
     if (selectedFilter === "Lowest Price") {
-      return results.sort((a, b) => a.price - b.price);
+      return results.sort((a, b) => a.pricePerUnit - b.pricePerUnit);
     }
 
     if (selectedFilter === "Nearest") {
@@ -32,13 +120,16 @@ export default function SearchScreen() {
 
     if (selectedFilter === "In Stock") {
       return results.sort((a, b) => {
-        if (a.stock === b.stock) return a.price - b.price;
+        if (a.stock === b.stock) {
+          return a.pricePerUnit - b.pricePerUnit;
+        }
+
         return a.stock === "In Stock" ? -1 : 1;
       });
     }
 
     return results;
-  }, [selectedFilter]);
+  }, [products, packSizes, wholesalers, storeProducts, selectedFilter]);
 
   const filters: SortOption[] = ["Lowest Price", "Nearest", "In Stock"];
 
@@ -90,50 +181,74 @@ export default function SearchScreen() {
 
         {/* Results information */}
         <View style={styles.resultsHeader}>
-          <Text style={styles.resultsText}>3 products</Text>
+          <Text style={styles.resultsText}>
+            {sortedWholesalers.length} products
+          </Text>
           <Text style={styles.locationText}>· within Jakande</Text>
         </View>
 
         {/* Product comparison cards */}
         <View style={styles.productList}>
           {sortedWholesalers.map((item, index) => (
-            <View key={item.id} style={styles.productCard}>
+            <Pressable
+              key={item.id}
+              style={styles.productCard}
+              onPress={() =>
+                router.push({
+                  pathname: "/(retailer)/product/[id]",
+                  params: { id: item.id },
+                })
+              }
+            >
+              {" "}
               <View style={styles.productHeader}>
                 <View style={styles.productIcon}>
-                  <Image
-                    source={item.image}
-                    style={styles.productPhoto}
-                    resizeMode="cover"
-                  />
+                  {item.image ? (
+                    <Image
+                      source={item.image}
+                      style={styles.productPhoto}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <Text style={{ fontSize: 28 }}>🛒</Text>
+                  )}
                 </View>
 
                 <View style={styles.productInfo}>
                   <Text style={styles.productName}>{item.productName}</Text>
 
-                  <Text style={styles.wholesalerCount}>3 Wholesalers</Text>
-
+                  <Text style={styles.wholesalerCount}>
+                    {item.wholesalerCount}{" "}
+                    {item.wholesalerCount === 1 ? "Wholesaler" : "Wholesalers"}
+                  </Text>
                   <Text style={styles.packText}>{item.pack}</Text>
                 </View>
               </View>
-
               <View style={styles.priceSection}>
                 <Text style={styles.fromText}>From</Text>
 
                 <Text style={styles.priceText}>
                   {formatCurrency(item.price)}
-                  <Text style={styles.unitText}> /carton</Text>
+                  <Text style={styles.unitText}> /{item.pack}</Text>
                 </Text>
               </View>
-
               <View style={styles.cardFooter}>
                 <View style={styles.storeInfo}>
                   {item.stock === "Low Stock" ? (
                     <View style={styles.lowStockBadge}>
                       <Text style={styles.lowStockText}>Low Stock</Text>
                     </View>
+                  ) : item.stock === "Out of Stock" ? (
+                    <View style={styles.lowStockBadge}>
+                      <Text style={styles.lowStockText}>Out of Stock</Text>
+                    </View>
                   ) : (
                     <Text style={styles.bestPrice}>
-                      Best price at {item.wholesaler}.
+                      {selectedFilter === "Nearest"
+                        ? `Nearest wholesaler: ${item.wholesaler}`
+                        : selectedFilter === "In Stock"
+                          ? `Available at ${item.wholesaler}`
+                          : `Best price at ${item.wholesaler}`}
                     </Text>
                   )}
 
@@ -146,7 +261,7 @@ export default function SearchScreen() {
 
                 <Text style={styles.chevron}>›</Text>
               </View>
-            </View>
+            </Pressable>
           ))}
         </View>
 

@@ -9,18 +9,24 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useAuth } from "../../src/context/AuthContext";
 import { colors } from "../../src/theme/colors";
 import { spacing } from "../../src/theme/spacing";
 
 const shopTypes = ["Provision Store", "Supermarket", "Mini-Mart", "Kiosk"];
 
 export default function ShopSetupScreen() {
+  // Access the user from the AuthContext
+  const { user, token, setSession } = useAuth();
+
+  // State variables for shop details
   const [shopName, setShopName] = useState("");
   const [shopType, setShopType] = useState("");
   const [shopAddress, setShopAddress] = useState("");
   const [showShopTypes, setShowShopTypes] = useState(false);
 
-  const handleSave = () => {
+  // Function to handle saving shop details
+  const handleSave = async () => {
     if (!shopName.trim() || !shopType || !shopAddress.trim()) {
       Alert.alert(
         "Missing Details",
@@ -29,7 +35,31 @@ export default function ShopSetupScreen() {
       return;
     }
 
-    router.replace("/(auth)/login" as any);
+    if (!user || !token) {
+      Alert.alert(
+        "Session Error",
+        "Your account session could not be found. Please log in again.",
+      );
+      return;
+    }
+
+    try {
+      const updatedUser = {
+        ...user,
+        shopName: shopName.trim(),
+        shopType,
+        shopAddress: shopAddress.trim(),
+      };
+
+      await setSession(token, updatedUser);
+
+      router.replace("/(auth)/login" as any);
+    } catch {
+      Alert.alert(
+        "Error",
+        "Could not save your shop details. Please try again.",
+      );
+    }
   };
 
   const handleSkip = () => {
@@ -171,8 +201,8 @@ const styles = StyleSheet.create({
   },
   input: {
     height: 52,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.primary,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 16,
@@ -185,8 +215,8 @@ const styles = StyleSheet.create({
   },
   dropdown: {
     height: 52,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderColor: colors.primary,
     borderRadius: 12,
     paddingHorizontal: 16,
     flexDirection: "row",
