@@ -10,18 +10,18 @@ import {
   View,
 } from "react-native";
 
-import { useAppSelector } from "../../../src/store/hooks";
+import { useAppSelector } from "@/store/hooks";
 
 import {
   selectPackSizes,
   selectProducts,
   selectStoreProducts,
   selectWholesalers,
-} from "../../../src/store/slices/catalogueSlice";
+} from "@/store/slices/catalogueSlice";
 
-import { productImages } from "../../../src/mocks/productImages";
-import { colors } from "../../../src/theme/colors";
-import { formatCurrency } from "../../../src/utils/format";
+import { productImages } from "@/mocks/productImages";
+import { colors } from "@/theme/colors";
+import { formatCurrency } from "@/utils/format";
 
 type SortOption = "Lowest Price" | "Nearest" | "In Stock";
 

@@ -1,6 +1,6 @@
 import { Drawer } from "expo-router/drawer";
 import { Image } from "react-native";
-import { colors } from "../../src/theme/colors";
+import { colors } from "@/theme/colors";
 
 export default function RetailerDrawerLayout() {
   return (
@@ -9,7 +9,7 @@ export default function RetailerDrawerLayout() {
         headerShown: true,
         headerTitle: () => (
           <Image
-            source={require("../../assets/images/marketlink/logo.png")}
+            source={require("@/assets/images/marketlink/logo.png")}
             style={{ width: 135, height: 40 }}
             resizeMode="contain"
           />

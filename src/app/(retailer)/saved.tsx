@@ -7,20 +7,20 @@ import {
   Text,
   View,
 } from "react-native";
-import { useAppDispatch, useAppSelector } from "../../src/store/hooks";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import {
   selectSavedProductIds,
   unsaveProduct,
-} from "../../src/store/slices/savedSlice";
+} from "@/store/slices/savedSlice";
 import {
   selectProducts,
   selectPackSizes,
   selectStoreProducts,
   selectWholesalers,
-} from "../../src/store/slices/catalogueSlice";
-import { productImages } from "../../src/mocks/productImages";
-import { colors } from "../../src/theme/colors";
-import { formatCurrency } from "../../src/utils/format";
+} from "@/store/slices/catalogueSlice";
+import { productImages } from "@/mocks/productImages";
+import { colors } from "@/theme/colors";
+import { formatCurrency } from "@/utils/format";
 
 export default function SavedItemsScreen() {
   const dispatch = useAppDispatch();

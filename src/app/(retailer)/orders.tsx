@@ -1,5 +1,5 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { colors } from "../../src/theme/colors";
+import { colors } from "@/theme/colors";
 
 const mockOrders = [
   {

@@ -12,14 +12,14 @@ import {
 } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 
-import { productImages } from "../../../src/mocks/productImages";
-import type { RootState } from "../../../src/store";
+import { productImages } from "@/mocks/productImages";
+import type { RootState } from "@/store";
 import {
   removeFromCart,
   updateCartQuantity,
-} from "../../../src/store/slices/cartSlice";
-import { colors } from "../../../src/theme/colors";
-import { formatCurrency } from "../../../src/utils/formatCurrency";
+} from "@/store/slices/cartSlice";
+import { colors } from "@/theme/colors";
+import { formatCurrency } from "@/utils/formatCurrency";
 
 export default function CartScreen() {
   const dispatch = useDispatch();

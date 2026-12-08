@@ -11,26 +11,26 @@ import {
   View,
 } from "react-native";
 
-import { productImages } from "../../../src/mocks/productImages";
+import { productImages } from "@/mocks/productImages";
 import {
   demoReviews,
   ratingBreakdown,
-} from "../../../src/mocks/productReviews";
-import { useAppDispatch, useAppSelector } from "../../../src/store/hooks";
-import { addToCart } from "../../../src/store/slices/cartSlice";
+} from "@/mocks/productReviews";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
+import { addToCart } from "@/store/slices/cartSlice";
 
 import {
   selectPackSizes,
   selectProducts,
   selectStoreProducts,
   selectWholesalers,
-} from "../../../src/store/slices/catalogueSlice";
+} from "@/store/slices/catalogueSlice";
 import {
   selectIsProductSaved,
   toggleSavedProduct,
-} from "../../../src/store/slices/savedSlice";
-import { colors } from "../../../src/theme/colors";
-import { formatCurrency } from "../../../src/utils/format";
+} from "@/store/slices/savedSlice";
+import { colors } from "@/theme/colors";
+import { formatCurrency } from "@/utils/format";
 
 export default function ProductDetailsScreen() {
   const { id, source, listingId, wholesalerId } = useLocalSearchParams<{

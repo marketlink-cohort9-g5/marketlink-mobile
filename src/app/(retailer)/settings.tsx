@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
-import { colors } from "../../src/theme/colors";
+import { colors } from "@/theme/colors";
 
 export default function SettingsScreen() {
   const [notifications, setNotifications] = useState(true);

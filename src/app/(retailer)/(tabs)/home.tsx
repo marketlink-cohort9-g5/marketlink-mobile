@@ -11,10 +11,10 @@ import {
   useWindowDimensions,
   type ScrollViewInstance,
 } from "react-native";
-import { useAuth } from "../../../src/context/AuthContext";
-import { colors } from "../../../src/theme/colors";
-import { spacing } from "../../../src/theme/spacing";
-import { tips } from "../../../src/utils/tips";
+import { useAuth } from "@/context/AuthContext";
+import { colors } from "@/theme/colors";
+import { spacing } from "@/theme/spacing";
+import { tips } from "@/utils/tips";
 
 export default function RetailerHomeScreen() {
   // Access the authenticated user from the AuthContext

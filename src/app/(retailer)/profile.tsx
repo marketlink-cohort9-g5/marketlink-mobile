@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useAuth } from "../../src/context/AuthContext";
-import { colors } from "../../src/theme/colors";
+import { useAuth } from "@/context/AuthContext";
+import { colors } from "@/theme/colors";
 
 export default function ProfileScreen() {
   // Access the user from the AuthContext
