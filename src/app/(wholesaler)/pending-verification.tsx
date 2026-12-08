@@ -4,21 +4,45 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppButton } from "@/components/ui/AppButton";
 import { ContactSupportButton } from "@/components/wholesaler/ContactSupportButton";
+import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
 /**
  * Wholesaler verification status screen matching Figma Wholesaler Pending Verification.
+ * Includes non-blocking simulation controls to preview approval, more-info, or rejection states.
  */
 export default function WholesalerPendingVerificationScreen() {
+  const { setVerificationStatus, profile } = useWholesaler();
   const { businessName, marketArea } = useLocalSearchParams<{
     businessName?: string;
     marketArea?: string;
   }>();
 
-  const resolvedBusiness = businessName || "Ade Provision Store";
-  const resolvedMarket = marketArea || "Jakande Market";
+  const resolvedBusiness = businessName || profile.businessName;
+  const resolvedMarket = marketArea || profile.marketArea;
+
+  const handleSimulateApproved = () => {
+    setVerificationStatus("approved");
+    router.replace("/(wholesaler)/application-approved");
+  };
+
+  const handleSimulateMoreInfo = () => {
+    setVerificationStatus("more_info");
+    router.push({
+      pathname: "/(wholesaler)/more-info",
+      params: { businessName: resolvedBusiness },
+    });
+  };
+
+  const handleSimulateRejected = () => {
+    setVerificationStatus("rejected");
+    router.push({
+      pathname: "/(wholesaler)/application-rejected",
+      params: { businessName: resolvedBusiness },
+    });
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
@@ -85,18 +109,42 @@ export default function WholesalerPendingVerificationScreen() {
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.card}
-          onPress={() =>
-            router.push({
-              pathname: "/(wholesaler)/more-info",
-              params: { businessName: resolvedBusiness },
-            })
-          }
+          onPress={handleSimulateMoreInfo}
         >
           <Text style={styles.infoNoticeText}>
             If we need more information, we will message you here. For example:
             a clearer photo of your shop.
           </Text>
         </TouchableOpacity>
+
+        {/* Non-blocking QA Simulation Controls until backend review API is connected */}
+        <View style={styles.simulateCard}>
+          <Text style={styles.simulateBadge}>TESTING MODE (NO BACKEND)</Text>
+          <Text style={styles.simulateTitle}>Simulate Verification Outcome</Text>
+          <Text style={styles.simulateBody}>
+            Skip waiting for admin review while backend is not connected:
+          </Text>
+
+          <View style={styles.simulateButtons}>
+            <AppButton
+              title="Simulate Approved"
+              size="sm"
+              onPress={handleSimulateApproved}
+            />
+            <AppButton
+              title="Simulate More Info Needed"
+              variant="outline"
+              size="sm"
+              onPress={handleSimulateMoreInfo}
+            />
+            <AppButton
+              title="Simulate Not Approved"
+              variant="secondary"
+              size="sm"
+              onPress={handleSimulateRejected}
+            />
+          </View>
+        </View>
 
         <ContactSupportButton />
       </ScrollView>
@@ -138,7 +186,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   headerTitle: {
-    fontSize: 22,
+    fontSize: typography.fontSize.title,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
@@ -151,11 +199,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.warningLight,
     borderRadius: 12,
     padding: spacing.lg,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   statusLabel: {
     fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.medium,
     color: colors.warning,
   },
   statusValue: {
@@ -165,8 +212,9 @@ const styles = StyleSheet.create({
   },
   statusDescription: {
     fontSize: typography.fontSize.caption,
+    color: colors.textSecondary,
     lineHeight: 20,
-    color: colors.text,
+    marginTop: spacing.xs,
   },
   card: {
     width: "100%",
@@ -180,51 +228,50 @@ const styles = StyleSheet.create({
   stepRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   stepDoneCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
   stepCheckmark: {
     color: colors.white,
-    fontSize: 16,
+    fontSize: typography.fontSize.caption,
     fontWeight: typography.fontWeight.bold,
   },
-  stepDoneText: {
-    fontSize: 18,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.text,
-  },
   stepActiveCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 3,
     borderColor: colors.warning,
     backgroundColor: colors.white,
   },
-  stepActiveText: {
-    fontSize: 18,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.warning,
-  },
   stepPendingCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.white,
   },
-  stepPendingText: {
-    fontSize: 18,
+  stepDoneText: {
+    fontSize: typography.fontSize.body,
     fontWeight: typography.fontWeight.semiBold,
-    color: colors.textLight,
+    color: colors.text,
+  },
+  stepActiveText: {
+    fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.text,
+  },
+  stepPendingText: {
+    fontSize: typography.fontSize.body,
+    color: colors.textSecondary,
   },
   cardTitle: {
     fontSize: typography.fontSize.subtitle,
@@ -233,15 +280,45 @@ const styles = StyleSheet.create({
   },
   cardBody: {
     fontSize: typography.fontSize.body,
-    lineHeight: 22,
     color: colors.textSecondary,
+    lineHeight: 22,
   },
   addProductsSpacing: {
     marginTop: spacing.xs,
   },
   infoNoticeText: {
     fontSize: typography.fontSize.body,
+    color: colors.textSecondary,
     lineHeight: 22,
+  },
+  simulateCard: {
+    width: "100%",
+    backgroundColor: colors.categorySurface,
+    borderWidth: 1,
+    borderColor: colors.primary,
+    borderStyle: "dashed",
+    borderRadius: 12,
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  simulateBadge: {
+    fontSize: 12,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary,
+    letterSpacing: 0.6,
+  },
+  simulateTitle: {
+    fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
+  },
+  simulateBody: {
+    fontSize: typography.fontSize.caption,
+    color: colors.textSecondary,
+    lineHeight: 20,
+  },
+  simulateButtons: {
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
 });
