@@ -4,5 +4,5 @@ export const categories = [
   { name: "Toiletries", icon: "🧴" },
   { name: "Baby Care", icon: "🍼" },
   { name: "Cereals", icon: "🥣" },
-  { name: "Pasta", icon: "🍜" },
+  { name: "Noodles", icon: "🍜" },
 ];
