@@ -1,12 +1,58 @@
+import "react-native-gesture-handler";
+
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { Platform } from "react-native";
+import { Provider as ReduxProvider } from "react-redux";
 
-import { CartProvider } from "@/store/CartContext";
+import { AuthProvider } from "@/context/AuthContext";
+import { LowDataProvider } from "@/context/LowDataContext";
+import { NetworkProvider } from "@/context/NetworkContext";
+import { ThemeProvider } from "@/context/ThemeContext";
+import { DatabaseProvider, useDatabase } from "@/db/database";
+import { initializeCatalogue } from "@/services/catalogueService";
+import { store } from "@/store";
+import {
+  setCatalogueError,
+  setCatalogueLoading,
+} from "@/store/slices/catalogueSlice";
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Initializes the local SQLite catalogue once the database context is ready.
+ */
+function CatalogueInitializer() {
+  const db = useDatabase();
+
+  useEffect(() => {
+    const initialize = async () => {
+      store.dispatch(setCatalogueLoading(true));
+
+      try {
+        await initializeCatalogue(db);
+      } catch (error) {
+        console.error("Catalogue initialization failed:", error);
+        store.dispatch(
+          setCatalogueError(
+            error instanceof Error
+              ? error.message
+              : "Could not load catalogue.",
+          ),
+        );
+      } finally {
+        store.dispatch(setCatalogueLoading(false));
+      }
+    };
+
+    void initialize();
+  }, [db]);
+
+  return null;
+}
 
 /**
  * Root navigator preloading vector icon fonts and wrapping the app in global providers.
@@ -27,8 +73,26 @@ export default function RootLayout() {
   }
 
   return (
-    <CartProvider>
-      <Stack screenOptions={{ headerShown: false }} />
-    </CartProvider>
+    <ReduxProvider store={store}>
+      <DatabaseProvider>
+        <CatalogueInitializer />
+
+        <AuthProvider>
+          <NetworkProvider>
+            <LowDataProvider>
+              <ThemeProvider>
+                <StatusBar style="dark" />
+                <Stack
+                  screenOptions={{
+                    headerShown: false,
+                    animation: "slide_from_right",
+                  }}
+                />
+              </ThemeProvider>
+            </LowDataProvider>
+          </NetworkProvider>
+        </AuthProvider>
+      </DatabaseProvider>
+    </ReduxProvider>
   );
 }
