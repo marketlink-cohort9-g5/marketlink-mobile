@@ -52,19 +52,27 @@ export default function LoginScreen() {
       return;
     }
 
+    const targetRole = user?.role === "wholesaler" ? "wholesaler" : "retailer";
+
     await setSession("demo_token", {
       id: user?.id || `user_${Date.now()}`,
-      name: user?.name || "Retailer Demo",
+      name:
+        user?.name ||
+        (targetRole === "wholesaler" ? "Adebayo Ogunlesi" : "Retailer Demo"),
       phone: phone.trim(),
       email: user?.email,
-      role: "retailer",
+      role: targetRole,
       isVerified: true,
       shopName: user?.shopName || "Ade Provision Store",
       shopType: user?.shopType,
       shopAddress: user?.shopAddress,
     });
 
-    router.replace("/(retailer)/(tabs)/home");
+    router.replace(
+      targetRole === "wholesaler"
+        ? "/(wholesaler)/(tabs)/home"
+        : "/(retailer)/(tabs)/home",
+    );
   };
 
   return (
