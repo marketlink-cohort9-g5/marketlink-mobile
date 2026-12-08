@@ -1,35 +1,79 @@
-export interface CartItem {
-  id: string;
-  wholesalerId: string;
-  storeProductId: string;
-  productName: string;
-  packLabel: string;
-  quantity: number;
-  unitPrice: number;
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { CartItem } from "@/types";
+
+interface CartState {
+  items: CartItem[];
 }
 
-export type CartAction =
-  | { type: "cart/addToCart"; payload: CartItem }
-  | { type: "cart/removeFromCart"; payload: string }
-  | { type: "cart/clearCart" };
+const initialState: CartState = {
+  items: [],
+};
 
-/**
- * Action creator for adding a product item to the retailer cart.
- */
-export function addToCart(item: CartItem): CartAction {
-  return { type: "cart/addToCart", payload: item };
-}
+const cartSlice = createSlice({
+  name: "cart",
+  initialState,
 
-/**
- * Action creator for removing a product item by id from the retailer cart.
- */
-export function removeFromCart(id: string): CartAction {
-  return { type: "cart/removeFromCart", payload: id };
-}
+  reducers: {
+    setCart: (state, action: PayloadAction<CartItem[]>) => {
+      state.items = action.payload;
+    },
 
-/**
- * Action creator for clearing all items in the retailer cart.
- */
-export function clearCart(): CartAction {
-  return { type: "cart/clearCart" };
-}
+    addToCart: (state, action: PayloadAction<CartItem>) => {
+      const newItem = action.payload;
+
+      const existingItem = state.items.find(
+        (item) => item.storeProductId === newItem.storeProductId,
+      );
+
+      if (existingItem) {
+        existingItem.quantity += newItem.quantity;
+      } else {
+        state.items.push(newItem);
+      }
+    },
+
+    updateCartQuantity: (
+      state,
+      action: PayloadAction<{ id: string; quantity: number }>,
+    ) => {
+      const item = state.items.find(
+        (cartItem) => cartItem.id === action.payload.id,
+      );
+
+      if (item && Number.isInteger(action.payload.quantity)) {
+        if (action.payload.quantity > 0) {
+          item.quantity = action.payload.quantity;
+        }
+      }
+    },
+
+    removeFromCart: (state, action: PayloadAction<string>) => {
+      state.items = state.items.filter((item) => item.id !== action.payload);
+    },
+
+    clearCart: (state) => {
+      state.items = [];
+    },
+  },
+});
+
+export const {
+  setCart,
+  addToCart,
+  updateCartQuantity,
+  removeFromCart,
+  clearCart,
+} = cartSlice.actions;
+
+export const selectCartItems = (state: { cart: CartState }) => state.cart.items;
+
+export const selectCartTotal = (state: { cart: CartState }) =>
+  state.cart.items.reduce(
+    (total, item) => total + item.unitPrice * item.quantity,
+    0,
+  );
+
+export const selectCartItemCount = (state: { cart: CartState }) =>
+  state.cart.items.reduce((total, item) => total + item.quantity, 0);
+
+export default cartSlice.reducer;
