@@ -41,7 +41,10 @@
           "cameraPermission": "MarketLink accesses your camera so you can snap a clear photo of your shop or valid ID.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-image",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

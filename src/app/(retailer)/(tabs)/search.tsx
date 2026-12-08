@@ -1,117 +1,165 @@
-import { Ionicons } from "@react-native-vector-icons/ionicons/static";
-import { router, useLocalSearchParams } from "expo-router";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
-  Alert,
+  Image,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
-  TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
-import { BackButton } from "@/components/ui/BackButton";
-import { searchResults } from "@/mocks/retailerCatalogue";
+import { useAppSelector } from "@/store/hooks";
+
+import {
+  selectPackSizes,
+  selectProducts,
+  selectStoreProducts,
+  selectWholesalers,
+} from "@/store/slices/catalogueSlice";
+
+import { productImages } from "@/mocks/productImages";
 import { colors } from "@/theme/colors";
-import { spacing } from "@/theme/spacing";
-import { typography } from "@/theme/typography";
 import { formatCurrency } from "@/utils/format";
 
 type SortOption = "Lowest Price" | "Nearest" | "In Stock";
 
-const FILTERS: SortOption[] = ["Lowest Price", "Nearest", "In Stock"];
-
-/**
- * Retailer search and multi-wholesaler comparison screen matching Figma Search Results frame.
- */
 export default function SearchScreen() {
-  const { category } = useLocalSearchParams<{ category?: string }>();
-  const [query, setQuery] = useState("");
   const [selectedFilter, setSelectedFilter] =
     useState<SortOption>("Lowest Price");
 
+  const products = useAppSelector(selectProducts);
+  const packSizes = useAppSelector(selectPackSizes);
+  const wholesalers = useAppSelector(selectWholesalers);
+  const storeProducts = useAppSelector(selectStoreProducts);
+
   const sortedWholesalers = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    const filtered = normalized
-      ? searchResults.filter(
-          (item) =>
-            item.productName.toLowerCase().includes(normalized) ||
-            item.wholesaler.toLowerCase().includes(normalized),
-        )
-      : [...searchResults];
+    const results = products
+      .filter((product) => {
+        if (selectedFilter !== "In Stock") return true;
+
+        return storeProducts.some(
+          (listing) =>
+            listing.productId === product.id && listing.stock === "In Stock",
+        );
+      })
+      .map((product) => {
+        const listings = storeProducts
+          .filter((listing) => listing.productId === product.id)
+          .map((listing) => {
+            const pack = packSizes.find(
+              (item) => item.id === listing.packSizeId,
+            );
+
+            const wholesaler = wholesalers.find(
+              (item) => item.id === listing.wholesalerId,
+            );
+
+            if (!pack || !wholesaler) return null;
+
+            return {
+              id: listing.id,
+              price: listing.price,
+              pricePerUnit: listing.pricePerUnit,
+              pack: pack.label,
+              wholesaler: wholesaler.name,
+              distance: wholesaler.distanceKm,
+              stock: listing.stock,
+              updated: listing.updatedAt,
+            };
+          })
+          .filter((item) => item !== null);
+
+        if (listings.length === 0) return null;
+
+        const bestListing = [...listings].sort((a, b) => {
+          if (selectedFilter === "Nearest") {
+            return a.distance - b.distance;
+          }
+
+          if (selectedFilter === "In Stock") {
+            if (a.stock === b.stock) {
+              return a.pricePerUnit - b.pricePerUnit;
+            }
+
+            return a.stock === "In Stock" ? -1 : 1;
+          }
+
+          return a.pricePerUnit - b.pricePerUnit;
+        })[0];
+
+        const { id: listingId, ...listingDetails } = bestListing;
+
+        return {
+          id: product.id,
+          listingId,
+          productName: product.name,
+          image:
+            product.name.toLowerCase() === "beans"
+              ? productImages.beans
+              : product.name.toLowerCase() === "vegetable oil"
+                ? productImages.oil
+                : product.name.toLowerCase() === "semovita"
+                  ? productImages.semovita
+                  : product.name.toLowerCase() === "garri"
+                    ? productImages.garri
+                    : undefined,
+          wholesalerCount: listings.length,
+          ...listingDetails,
+        };
+      })
+      .filter((item) => item !== null);
 
     if (selectedFilter === "Lowest Price") {
-      return [...filtered].sort((a, b) => a.price - b.price);
+      return results.sort((a, b) => a.pricePerUnit - b.pricePerUnit);
     }
 
     if (selectedFilter === "Nearest") {
-      return [...filtered].sort((a, b) => a.distance - b.distance);
+      return results.sort((a, b) => a.distance - b.distance);
     }
 
-    return [...filtered].sort((a, b) => {
-      if (a.stock === b.stock) return a.price - b.price;
-      return a.stock === "In Stock" ? -1 : 1;
-    });
-  }, [query, selectedFilter]);
+    if (selectedFilter === "In Stock") {
+      return results.sort((a, b) => {
+        if (a.stock === b.stock) {
+          return a.pricePerUnit - b.pricePerUnit;
+        }
 
-  const handleRequestProduct = () => {
-    Alert.alert(
-      "Product Request",
-      "Tell us what product you need and nearby wholesalers will respond with quotes.",
-    );
-  };
+        return a.stock === "In Stock" ? -1 : 1;
+      });
+    }
+
+    return results;
+  }, [products, packSizes, wholesalers, storeProducts, selectedFilter]);
+
+  const filters: SortOption[] = ["Lowest Price", "Nearest", "In Stock"];
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+    <View style={styles.container}>
       <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
       >
-        {/* Back Row */}
-        <BackButton
-          onPress={() => {
-            if (router.canGoBack()) {
-              router.back();
-            } else {
-              router.replace("/(retailer)/(tabs)/home");
-            }
-          }}
-        />
+        {/* Header */}
+        <View style={styles.header}>
+          <Pressable onPress={() => router.back()} style={styles.backButton}>
+            <Text style={styles.backText}>‹</Text>
+          </Pressable>
 
-        {/* Search Input */}
-        <View style={styles.searchContainer}>
-          <Ionicons
-            name="search-outline"
-            size={20}
-            color={colors.textSecondary}
-          />
-          <TextInput
-            style={styles.searchInput}
-            placeholder={category ? `Search in ${category}` : "Search"}
-            placeholderTextColor={colors.textSecondary}
-            value={query}
-            onChangeText={setQuery}
-            returnKeyType="search"
-          />
+          <Text style={styles.headerTitle}>Search</Text>
         </View>
 
-        {/* Filter Pills */}
+        {/* Filters */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.filterList}
         >
-          {FILTERS.map((filter) => {
+          {filters.map((filter) => {
             const isSelected = selectedFilter === filter;
 
             return (
-              <TouchableOpacity
+              <Pressable
                 key={filter}
-                activeOpacity={0.8}
                 style={[
                   styles.filterButton,
                   isSelected && styles.selectedFilter,
@@ -126,218 +174,374 @@ export default function SearchScreen() {
                 >
                   {filter}
                 </Text>
-              </TouchableOpacity>
+              </Pressable>
             );
           })}
         </ScrollView>
 
-        {/* Results Meta */}
-        <Text style={styles.resultsText}>
-          {sortedWholesalers.length} products · within Jakande
-        </Text>
+        {/* Results information */}
+        <View style={styles.resultsHeader}>
+          <Text style={styles.resultsText}>
+            {sortedWholesalers.length} products
+          </Text>
+          <Text style={styles.locationText}>· within Jakande</Text>
+        </View>
 
-        {/* Product Comparison Cards */}
+        {/* Product comparison cards */}
         <View style={styles.productList}>
-          {sortedWholesalers.map((item) => (
-            <TouchableOpacity
+          {sortedWholesalers.map((item, index) => (
+            <Pressable
               key={item.id}
-              activeOpacity={0.85}
               style={styles.productCard}
               onPress={() =>
-                Alert.alert(
-                  item.wholesaler,
-                  `${item.productName} — ${formatCurrency(item.price)} (${item.pack})`,
-                )
+                router.push({
+                  pathname: "/(retailer)/product/[id]",
+                  params: { id: item.id },
+                })
               }
             >
-              <View style={styles.cardTopRow}>
-                <Text style={styles.productName}>{item.productName}</Text>
+              {" "}
+              <View style={styles.productHeader}>
+                <View style={styles.productIcon}>
+                  {item.image ? (
+                    <Image
+                      source={item.image}
+                      style={styles.productPhoto}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <Text style={{ fontSize: 28 }}>🛒</Text>
+                  )}
+                </View>
 
-                <View style={styles.wholesalerBadge}>
-                  <Text style={styles.wholesalerCount}>3 Wholesalers</Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={16}
-                    color={colors.primary}
-                  />
+                <View style={styles.productInfo}>
+                  <Text style={styles.productName}>{item.productName}</Text>
+
+                  <Text style={styles.wholesalerCount}>
+                    {item.wholesalerCount}{" "}
+                    {item.wholesalerCount === 1 ? "Wholesaler" : "Wholesalers"}
+                  </Text>
+                  <Text style={styles.packText}>{item.pack}</Text>
                 </View>
               </View>
+              <View style={styles.priceSection}>
+                <Text style={styles.fromText}>From</Text>
 
-              <Text style={styles.packText}>{item.pack.toLowerCase()}</Text>
-
-              <Text style={styles.fromText}>From</Text>
-
-              <Text style={styles.priceText}>
-                {formatCurrency(item.price)}
-                <Text style={styles.unitText}> /carton</Text>
-              </Text>
-
-              {item.stock === "Low Stock" ? (
-                <Text style={styles.statusText}>
-                  <Text style={styles.lowStockText}>Low Stock</Text>
-                  {`. ${item.wholesaler}.`}
+                <Text style={styles.priceText}>
+                  {formatCurrency(item.price)}
+                  <Text style={styles.unitText}> /{item.pack}</Text>
                 </Text>
-              ) : (
-                <Text style={styles.statusText}>
-                  Best price at {item.wholesaler}. updated {item.updated}
-                </Text>
-              )}
-            </TouchableOpacity>
+              </View>
+              <View style={styles.cardFooter}>
+                <View style={styles.storeInfo}>
+                  {item.stock === "Low Stock" ? (
+                    <View style={styles.lowStockBadge}>
+                      <Text style={styles.lowStockText}>Low Stock</Text>
+                    </View>
+                  ) : item.stock === "Out of Stock" ? (
+                    <View style={styles.lowStockBadge}>
+                      <Text style={styles.lowStockText}>Out of Stock</Text>
+                    </View>
+                  ) : (
+                    <Text style={styles.bestPrice}>
+                      {selectedFilter === "Nearest"
+                        ? `Nearest wholesaler: ${item.wholesaler}`
+                        : selectedFilter === "In Stock"
+                          ? `Available at ${item.wholesaler}`
+                          : `Best price at ${item.wholesaler}`}
+                    </Text>
+                  )}
+
+                  {item.stock === "Low Stock" && (
+                    <Text style={styles.storeName}>{item.wholesaler}</Text>
+                  )}
+
+                  <Text style={styles.updatedText}>Updated {item.updated}</Text>
+                </View>
+
+                <Text style={styles.chevron}>›</Text>
+              </View>
+            </Pressable>
           ))}
         </View>
 
-        {/* Request Product Link */}
-        <TouchableOpacity
-          activeOpacity={0.75}
-          style={styles.requestRow}
-          onPress={handleRequestProduct}
+        {/* Request product */}
+        <Pressable
+          style={styles.requestCard}
+          onPress={() => router.push("/(wholesaler)/request-product" as any)}
         >
-          <Text style={styles.requestPrefix}>Can&apos;t find it? </Text>
-          <Text style={styles.requestLink}>Tell us what you need</Text>
-        </TouchableOpacity>
+          <View style={styles.requestIcon}>
+            <Text style={styles.requestEmoji}>🔎</Text>
+          </View>
+
+          <View style={styles.requestInfo}>
+            <Text style={styles.requestTitle}>Can&apos;t find it?</Text>
+            <Text style={styles.requestSubtitle}>Tell us what you need</Text>
+          </View>
+
+          <Text style={styles.requestArrow}>›</Text>
+        </Pressable>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
+  container: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.white,
   },
-  scrollView: {
-    flex: 1,
-    backgroundColor: colors.primaryLight,
-  },
+
   content: {
-    width: "100%",
-    maxWidth: 440,
-    alignSelf: "center",
-    padding: spacing.xl,
-    paddingBottom: spacing.xxl,
-    gap: spacing.lg,
+    paddingTop: 24,
+    paddingHorizontal: 24,
+    paddingBottom: 32,
+    gap: 20,
   },
-  searchContainer: {
-    width: "100%",
-    height: 44,
-    borderWidth: 1,
-    borderColor: colors.borderMuted,
-    borderRadius: 8,
+
+  header: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
+    gap: 16,
   },
-  searchInput: {
-    flex: 1,
-    fontSize: typography.fontSize.body,
+
+  backButton: {
+    width: 36,
+    height: 40,
+    justifyContent: "center",
+  },
+
+  backText: {
+    fontSize: 32,
     color: colors.text,
   },
+
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
   filterList: {
     gap: 10,
   },
+
   filterButton: {
-    height: 42,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
+    paddingVertical: 11,
     borderRadius: 22,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
+    backgroundColor: colors.white,
   },
+
   selectedFilter: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
+
   filterText: {
-    fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.semiBold,
+    fontSize: 14,
+    fontWeight: "600",
     color: colors.textSecondary,
   },
+
   selectedFilterText: {
     color: colors.white,
   },
+
+  resultsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+
   resultsText: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 14,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  locationText: {
+    fontSize: 14,
     color: colors.textSecondary,
+    marginLeft: 4,
   },
+
   productList: {
-    gap: spacing.lg,
+    gap: 16,
   },
+
   productCard: {
-    width: "100%",
-    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    padding: spacing.lg,
-    gap: spacing.sm,
+    padding: 14,
+    backgroundColor: colors.white,
   },
-  cardTopRow: {
+
+  productHeader: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: spacing.sm,
+    gap: 12,
   },
-  productName: {
-    flex: 1,
-    fontSize: typography.fontSize.subtitle,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.text,
-  },
-  wholesalerBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  wholesalerCount: {
-    fontSize: typography.fontSize.caption,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
-  },
-  packText: {
-    fontSize: typography.fontSize.caption,
-    color: colors.textSecondary,
-  },
-  fromText: {
-    fontSize: typography.fontSize.caption,
-    color: colors.text,
-    marginTop: spacing.xs,
-  },
-  priceText: {
-    fontSize: typography.fontSize.subtitle,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.text,
-  },
-  unitText: {
-    fontSize: typography.fontSize.subtitle,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.textSecondary,
-  },
-  statusText: {
-    fontSize: typography.fontSize.caption,
-    color: colors.textSecondary,
-    marginTop: spacing.xs,
-  },
-  lowStockText: {
-    fontWeight: typography.fontWeight.bold,
-    color: colors.error,
-  },
-  requestRow: {
-    flexDirection: "row",
+
+  productIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: spacing.xs,
   },
-  requestPrefix: {
-    fontSize: typography.fontSize.caption,
+
+  productImage: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 10,
+  },
+
+  productPhoto: {
+    width: "85%",
+    height: "85%",
+  },
+
+  productInfo: {
+    flex: 1,
+    gap: 4,
+  },
+
+  productName: {
+    fontSize: 16,
+    fontWeight: "700",
     color: colors.text,
   },
-  requestLink: {
-    fontSize: typography.fontSize.caption,
-    fontWeight: typography.fontWeight.bold,
+
+  wholesalerCount: {
+    fontSize: 13,
+    fontWeight: "600",
+    color: colors.primary,
+  },
+
+  packText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+
+  priceSection: {
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+
+  fromText: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+
+  priceText: {
+    fontSize: 21,
+    fontWeight: "700",
+    color: colors.primary,
+    marginTop: 3,
+  },
+
+  unitText: {
+    fontSize: 14,
+    fontWeight: "400",
+    color: colors.textSecondary,
+  },
+
+  cardFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 12,
+  },
+
+  storeInfo: {
+    flex: 1,
+    gap: 5,
+  },
+
+  bestPrice: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+
+  lowStockBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "#FCEAEA",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 6,
+  },
+
+  lowStockText: {
+    color: colors.error,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+
+  storeName: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: colors.text,
+  },
+
+  updatedText: {
+    fontSize: 11,
+    color: colors.textLight,
+  },
+
+  chevron: {
+    fontSize: 28,
+    color: colors.textSecondary,
+    paddingHorizontal: 6,
+  },
+
+  requestCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 14,
+    gap: 12,
+    marginTop: 4,
+  },
+
+  requestIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  requestEmoji: {
+    fontSize: 22,
+  },
+
+  requestInfo: {
+    flex: 1,
+    gap: 4,
+  },
+
+  requestTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: colors.text,
+  },
+
+  requestSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+
+  requestArrow: {
+    fontSize: 25,
     color: colors.primary,
   },
 });

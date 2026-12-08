@@ -15,6 +15,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
 import { FieldError } from "@/components/ui/FieldError";
+import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -31,6 +32,7 @@ interface ShopSetupErrors {
  * Retailer shop onboarding screen matching Figma Retailer Shop Details frames.
  */
 export default function ShopSetupScreen() {
+  const { user, token, setSession } = useAuth();
   const [shopName, setShopName] = useState("");
   const [shopType, setShopType] = useState("");
   const [shopAddress, setShopAddress] = useState("");
@@ -43,7 +45,7 @@ export default function ShopSetupScreen() {
     );
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const nextErrors: ShopSetupErrors = {};
 
     if (!shopName.trim()) {
@@ -62,6 +64,14 @@ export default function ShopSetupScreen() {
     }
 
     setErrors({});
+    if (user && token) {
+      await setSession(token, {
+        ...user,
+        shopName: shopName.trim(),
+        shopType,
+        shopAddress: shopAddress.trim(),
+      });
+    }
     router.replace("/(auth)/login");
   };
 
@@ -204,14 +214,14 @@ export default function ShopSetupScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
   },
   scrollView: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
   container: {
     flexGrow: 1,
