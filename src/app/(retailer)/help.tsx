@@ -52,7 +52,7 @@ export default function HelpScreen() {
         <Text style={styles.welcomeIcon}>💬</Text>
         <Text style={styles.welcomeTitle}>How can we help you?</Text>
         <Text style={styles.welcomeDescription}>
-          We've put together answers to some questions retailers commonly ask.
+          We&apos;ve put together answers to some questions retailers commonly ask.
         </Text>
       </View>
 

@@ -1,4 +1,4 @@
-import axios from "axios";
+import { create as createAxiosClient } from "axios";
 import * as SecureStore from "../utils/secureStorage";
 
 const TOKEN_KEY = "marketlink_auth_token";
@@ -11,7 +11,7 @@ if (!API_BASE_URL) {
   );
 }
 
-const apiClient = axios.create({
+const apiClient = createAxiosClient({
   baseURL: API_BASE_URL,
   timeout: 15000,
   headers: {

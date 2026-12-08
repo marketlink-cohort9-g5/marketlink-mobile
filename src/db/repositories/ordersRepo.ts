@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from "expo-sqlite";
-import type { Order, OrderItem } from "../../types";
+import type { Order } from "../../types";
 
 export const saveOrder = async (
   db: SQLiteDatabase,

@@ -275,7 +275,7 @@ export default function SearchScreen() {
           </View>
 
           <View style={styles.requestInfo}>
-            <Text style={styles.requestTitle}>Can't find it?</Text>
+            <Text style={styles.requestTitle}>Can&apos;t find it?</Text>
             <Text style={styles.requestSubtitle}>Tell us what you need</Text>
           </View>
 

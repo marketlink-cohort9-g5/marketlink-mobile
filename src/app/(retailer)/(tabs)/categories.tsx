@@ -375,9 +375,9 @@ export default function CategoriesScreen() {
           <Text style={styles.requestEmoji}>🔎</Text>
 
           <View style={styles.requestInfo}>
-            <Text style={styles.requestTitle}>Can't find a product?</Text>
+            <Text style={styles.requestTitle}>Can&apos;t find a product?</Text>
             <Text style={styles.requestSubtitle}>
-              Tell us what you're looking for.
+              Tell us what you&apos;re looking for.
             </Text>
           </View>
 
