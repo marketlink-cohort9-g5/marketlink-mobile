@@ -27,7 +27,7 @@ export default function WelcomeScreen() {
         {/* Welcome Illustration */}
         <View style={styles.illustrationContainer}>
           <Image
-            source={require("../../../assets/images/marketlink/welcome.png")}
+            source={require("../../../assets/images/marketlink/welcome.jpg")}
             style={styles.welcomeImage}
             resizeMode="cover"
           />

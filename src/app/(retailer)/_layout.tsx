@@ -1,37 +1,84 @@
 import { Drawer } from "expo-router/drawer";
+import { useEffect } from "react";
 import { Image } from "react-native";
+
+import { LowDataProvider } from "@/context/LowDataContext";
+import { NetworkProvider } from "@/context/NetworkContext";
+import { DatabaseProvider, useDatabase } from "@/db/database";
+import { initializeCatalogue } from "@/services/catalogueService";
+import { store } from "@/store";
+import {
+  setCatalogueError,
+  setCatalogueLoading,
+} from "@/store/slices/catalogueSlice";
 import { colors } from "@/theme/colors";
+
+/**
+ * Initializes the local SQLite catalogue only when entering the Retailer section.
+ */
+function CatalogueInitializer() {
+  const db = useDatabase();
+
+  useEffect(() => {
+    const initialize = async () => {
+      store.dispatch(setCatalogueLoading(true));
+
+      try {
+        await initializeCatalogue(db);
+      } catch (error) {
+        console.error("Catalogue initialization failed:", error);
+        store.dispatch(
+          setCatalogueError(
+            error instanceof Error
+              ? error.message
+              : "Could not load catalogue.",
+          ),
+        );
+      } finally {
+        store.dispatch(setCatalogueLoading(false));
+      }
+    };
+
+    void initialize();
+  }, [db]);
+
+  return null;
+}
 
 export default function RetailerDrawerLayout() {
   return (
-    <Drawer
-      screenOptions={{
-        headerShown: true,
-        headerTitle: () => (
-          <Image
-            source={require("@/assets/images/marketlink/logo.png")}
-            style={{ width: 135, height: 40 }}
-            resizeMode="contain"
-          />
-        ),
-        headerTitleAlign: "left",
-        headerStyle: {
-          backgroundColor: colors.white,
-        },
-        headerTintColor: colors.primary,
-        drawerStyle: {
-          backgroundColor: colors.background,
-          width: 280,
-        },
-        drawerActiveTintColor: colors.primary,
-        drawerActiveBackgroundColor: colors.primaryLight,
-        drawerInactiveTintColor: colors.textSecondary,
-        drawerLabelStyle: {
-          fontSize: 15,
-          fontWeight: "600",
-        },
-      }}
-    >
+    <DatabaseProvider>
+      <CatalogueInitializer />
+      <NetworkProvider>
+        <LowDataProvider>
+          <Drawer
+            screenOptions={{
+              headerShown: true,
+              headerTitle: () => (
+                <Image
+                  source={require("@/assets/images/marketlink/logo.png")}
+                  style={{ width: 135, height: 40 }}
+                  resizeMode="contain"
+                />
+              ),
+              headerTitleAlign: "left",
+              headerStyle: {
+                backgroundColor: colors.white,
+              },
+              headerTintColor: colors.primary,
+              drawerStyle: {
+                backgroundColor: colors.background,
+                width: 280,
+              },
+              drawerActiveTintColor: colors.primary,
+              drawerActiveBackgroundColor: colors.primaryLight,
+              drawerInactiveTintColor: colors.textSecondary,
+              drawerLabelStyle: {
+                fontSize: 15,
+                fontWeight: "600",
+              },
+            }}
+          >
       <Drawer.Screen
         name="(tabs)"
         options={{
@@ -89,6 +136,9 @@ export default function RetailerDrawerLayout() {
           },
         }}
       />
-    </Drawer>
+          </Drawer>
+        </LowDataProvider>
+      </NetworkProvider>
+    </DatabaseProvider>
   );
 }

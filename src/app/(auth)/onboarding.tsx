@@ -32,13 +32,13 @@ const ACCOUNT_OPTIONS: AccountOption[] = [
     id: "retailer",
     title: "Retailer",
     description: "Buy products from trusted wholesalers at competitive prices.",
-    image: require("../../../assets/images/marketlink/retailer-card.png"),
+    image: require("../../../assets/images/marketlink/retailer-card.jpg"),
   },
   {
     id: "wholesaler",
     title: "Wholesaler",
     description: "Sell your products and receive orders from retailers.",
-    image: require("../../../assets/images/marketlink/wholesaler-card.png"),
+    image: require("../../../assets/images/marketlink/wholesaler-card.jpg"),
   },
 ];
 
