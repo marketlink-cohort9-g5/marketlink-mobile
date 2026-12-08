@@ -1,13 +1,15 @@
-import {
-  useDispatch,
-  useSelector,
-  type TypedUseSelectorHook,
-} from "react-redux";
+import { useCartContext } from "./CartContext";
 
-import type { RootState, AppDispatch } from "./index";
+/**
+ * Returns the cart dispatch function matching the app store interface.
+ */
+export function useAppDispatch() {
+  return useCartContext().dispatch;
+}
 
-// Typed dispatch hook for sending actions.
-export const useAppDispatch = () => useDispatch<AppDispatch>();
-
-// Typed selector hook for reading Redux state.
-export const useAppSelector: TypedUseSelectorHook<RootState> = useSelector;
+/**
+ * Returns the current cart items array.
+ */
+export function useCartItems() {
+  return useCartContext().items;
+}

@@ -1,24 +1,20 @@
+/**
+ * MarketLink brand and surface color tokens matching updated Figma variables.
+ */
 export const colors = {
-  primary: "#1D4ED8",
-  primaryDark: "#1E40AF",
-  primaryLight: "#EFF6FF",
-
-  accent: "#F59E0B",
-
-  error: "#D64545",
-  success: "#1D4ED8",
-  warning: "#F59E0B",
-
-  background: "#FDFDFE",
-  surface: "#FDFDFE",
-
-  text: "#222222",
-  textSecondary: "#666666",
-  textLight: "#999999",
-
-  border: "#E5E7EB",
-  disabled: "#D1D5DB",
-
-  white: "#FDFDFE",
-  black: "#000000",
-};
+  primary: "#1d4ed8",
+  primaryLight: "#ffffff",
+  accent: "#f59e0b",
+  categorySurface: "#eff6ff",
+  white: "#ffffff",
+  surface: "#fdfdfe",
+  surfaceMuted: "#f4f6f4",
+  border: "#dde5df",
+  borderMuted: "#d9e1dc",
+  text: "#111827",
+  textSecondary: "#475569",
+  textLight: "#98a39b",
+  error: "#b3261e",
+  warning: "#c86f21",
+  warningLight: "#fef2f2",
+} as const;

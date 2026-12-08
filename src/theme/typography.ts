@@ -1,18 +1,18 @@
+/**
+ * Typography scale matching MarketLink Figma text styles (Inter).
+ */
 export const typography = {
   fontSize: {
-    caption: 12,
-    small: 14,
+    caption: 14,
     body: 16,
-    subtitle: 18,
-    title: 22,
-    heading: 26,
-    display: 32,
+    subtitle: 20,
+    title: 24,
+    heading: 32,
   },
-
   fontWeight: {
-    regular: "400" as const,
-    medium: "500" as const,
-    semiBold: "600" as const,
-    bold: "700" as const,
+    regular: "400",
+    medium: "500",
+    semiBold: "600",
+    bold: "700",
   },
-};
+} as const;
