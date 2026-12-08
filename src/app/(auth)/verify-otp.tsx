@@ -141,11 +141,11 @@ export default function VerifyOtpScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
   scrollView: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
   container: {
     flexGrow: 1,

@@ -204,14 +204,14 @@ export default function ShopSetupScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
   flex: {
     flex: 1,
   },
   scrollView: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
   container: {
     flexGrow: 1,

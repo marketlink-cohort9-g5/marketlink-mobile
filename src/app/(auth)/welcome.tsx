@@ -67,12 +67,12 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
 
   scrollView: {
     flex: 1,
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
 
   container: {
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     maxHeight: 360,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: colors.primaryLight,
+    backgroundColor: colors.background,
   },
 
   welcomeImage: {
