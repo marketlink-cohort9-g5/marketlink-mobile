@@ -16,6 +16,7 @@ import { CodeBoxInput } from "@/components/auth/CodeBoxInput";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
 import { FieldError } from "@/components/ui/FieldError";
+import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -25,12 +26,13 @@ import { isValidPhone, isValidPin } from "@/utils/validators";
  * Sign In screen matching Figma Sign In frame.
  */
 export default function LoginScreen() {
+  const { user, setSession } = useAuth();
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     let nextPhoneError: string | null = null;
     let nextPinError: string | null = null;
 
@@ -49,6 +51,18 @@ export default function LoginScreen() {
       setPinError(nextPinError);
       return;
     }
+
+    await setSession("demo_token", {
+      id: user?.id || `user_${Date.now()}`,
+      name: user?.name || "Retailer Demo",
+      phone: phone.trim(),
+      email: user?.email,
+      role: "retailer",
+      isVerified: true,
+      shopName: user?.shopName || "Ade Provision Store",
+      shopType: user?.shopType,
+      shopAddress: user?.shopAddress,
+    });
 
     router.replace("/(retailer)/(tabs)/home");
   };

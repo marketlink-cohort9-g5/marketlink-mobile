@@ -24,10 +24,14 @@ import { typography } from "@/theme/typography";
  * Registration Step 3 screen for entering the 6-digit account verification OTP.
  */
 export default function VerifyOtpScreen() {
-  const { accountType, destination } = useLocalSearchParams<{
-    accountType?: string;
-    destination?: string;
-  }>();
+  const { accountType, destination, fullName, email, phone } =
+    useLocalSearchParams<{
+      accountType?: string;
+      destination?: string;
+      fullName?: string;
+      email?: string;
+      phone?: string;
+    }>();
 
   const role = accountType === "wholesaler" ? "wholesaler" : "retailer";
   const totalSteps = role === "wholesaler" ? 4 : 3;
@@ -70,7 +74,12 @@ export default function VerifyOtpScreen() {
 
     router.replace({
       pathname: "/(auth)/verify-success",
-      params: { accountType: role },
+      params: {
+        accountType: role,
+        fullName,
+        email,
+        phone,
+      },
     });
   };
 

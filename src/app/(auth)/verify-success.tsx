@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { AppButton } from "@/components/ui/AppButton";
+import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
@@ -13,8 +14,15 @@ import { typography } from "@/theme/typography";
  * OTP verification confirmation screen matching Figma OTP Successful frames.
  */
 export default function VerifySuccessScreen() {
-  const { accountType } = useLocalSearchParams<{ accountType?: string }>();
-  const isWholesaler = accountType === "wholesaler";
+  const { setSession } = useAuth();
+  const { accountType, fullName, email, phone } = useLocalSearchParams<{
+    accountType?: string;
+    fullName?: string;
+    email?: string;
+    phone?: string;
+  }>();
+  const role = accountType === "wholesaler" ? "wholesaler" : "retailer";
+  const isWholesaler = role === "wholesaler";
 
   const description = isWholesaler
     ? "Your phone number has been successfully verified. Let's continue setting up your wholesale business."
@@ -24,7 +32,16 @@ export default function VerifySuccessScreen() {
     ? "Continue to Business Details"
     : "Continue to Shop";
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
+    await setSession("demo_token", {
+      id: `user_${Date.now()}`,
+      name: fullName?.trim() || "MarketLink User",
+      phone: phone?.trim() || "08000000000",
+      email: email?.trim() || undefined,
+      role,
+      isVerified: true,
+    });
+
     if (isWholesaler) {
       router.replace("/(auth)/wholesaler-business");
       return;

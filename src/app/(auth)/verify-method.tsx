@@ -58,6 +58,9 @@ export default function VerifyMethodScreen() {
         accountType: role,
         method: selectedMethod,
         destination,
+        fullName,
+        email,
+        phone,
       },
     });
   };
