@@ -1,9 +1,9 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -17,93 +17,97 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppButton } from "@/components/ui/AppButton";
 import { BackButton } from "@/components/ui/BackButton";
 import { FieldError } from "@/components/ui/FieldError";
+import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
-const CATALOGUE_TEMPLATES = [
-  {
-    id: "indomie-chicken",
-    name: "Indomie Chicken 70g",
-    pack: "Carton of 40 packs",
-  },
-  {
-    id: "indomie-onion",
-    name: "Indomie Onion Chicken 70g",
-    pack: "Carton of 40 packs",
-  },
+const CATEGORIES = [
+  "Noodles",
+  "Beverages",
+  "Cooking Oil",
+  "Detergent",
+  "Grains & Rice",
+  "Food Staples",
 ] as const;
 
-interface ProductErrors {
+const PACK_UNITS = ["Carton", "Bag", "Keg (25L)", "Crate", "Pack"] as const;
+
+interface AddProductErrors {
+  name?: string;
+  category?: string;
+  brand?: string;
   price?: string;
-  stock?: string;
-  minOrder?: string;
 }
 
 /**
- * Wholesaler catalogue product addition screen matching Figma Wholesaler Add a Product.
+ * Wholesaler product creation screen matching Figma Wholesaler Add Product with Publish & Draft modals.
  */
 export default function WholesalerAddProductScreen() {
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string>(CATALOGUE_TEMPLATES[0].id);
-  const [price, setPrice] = useState("40,500");
-  const [stock, setStock] = useState("120");
-  const [minOrder, setMinOrder] = useState("5");
-  const [errors, setErrors] = useState<ProductErrors>({});
+  const { addProduct } = useWholesaler();
 
-  const clearFieldError = (field: keyof ProductErrors) => {
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState<string>("");
+  const [showCategories, setShowCategories] = useState(false);
+  const [brand, setBrand] = useState("");
+  const [priceText, setPriceText] = useState("11500");
+  const [packUnit, setPackUnit] = useState<string>("Carton");
+  const [moq, setMoq] = useState(5);
+  const [stock, setStock] = useState(50);
+  const [errors, setErrors] = useState<AddProductErrors>({});
+  const [modalMode, setModalMode] = useState<"published" | "draft" | null>(null);
+
+  const clearError = (field: keyof AddProductErrors) => {
     setErrors((prev) =>
       prev[field] ? { ...prev, [field]: undefined } : prev,
     );
   };
 
-  const filteredTemplates = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    if (!normalized) return CATALOGUE_TEMPLATES;
-    return CATALOGUE_TEMPLATES.filter((item) =>
-      item.name.toLowerCase().includes(normalized),
-    );
-  }, [query]);
+  const handleSubmit = (isDraft: boolean) => {
+    if (!isDraft) {
+      const nextErrors: AddProductErrors = {};
+      if (!name.trim()) nextErrors.name = "Enter product name.";
+      if (!category) nextErrors.category = "Select a product category.";
+      if (!brand.trim()) nextErrors.brand = "Enter product brand.";
+      const numericPrice = Number(priceText.replace(/[^0-9]/g, ""));
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        nextErrors.price = "Enter a valid unit price.";
+      }
 
-  const handleSaveProduct = () => {
-    const nextErrors: ProductErrors = {};
-
-    if (!price.trim()) {
-      nextErrors.price = "Enter a price per carton.";
-    }
-    if (!stock.trim()) {
-      nextErrors.stock = "Enter stock quantity.";
-    }
-    if (!minOrder.trim()) {
-      nextErrors.minOrder = "Enter minimum order quantity.";
+      if (Object.keys(nextErrors).length > 0) {
+        setErrors(nextErrors);
+        return;
+      }
     }
 
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
+    const parsedPrice = Number(priceText.replace(/[^0-9]/g, "")) || 11500;
+    addProduct({
+      name: name.trim() || "Untitled Product",
+      brand: brand.trim() || "MarketLink Brand",
+      category: category || "Food Staples",
+      packLabel: packUnit,
+      price: parsedPrice,
+      stock,
+      moq,
+      isDraft,
+    });
 
-    setErrors({});
-    const picked = CATALOGUE_TEMPLATES.find((item) => item.id === selectedId);
-    if (Platform.OS === "web") {
-      router.back();
-      return;
-    }
+    setModalMode(isDraft ? "draft" : "published");
+  };
 
-    Alert.alert(
-      "Product Saved",
-      `${picked?.name || "Product"} has been saved to your store catalogue.`,
-      [
-        {
-          text: "Done",
-          onPress: () => router.back(),
-        },
-      ],
-    );
+  const handleModalDone = () => {
+    setModalMode(null);
+    router.back();
   };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+      <View style={styles.topBar}>
+        <BackButton label="Back" />
+        <Text style={styles.topBarTitle}>Add Product</Text>
+        <View style={styles.topBarSpacer} />
+      </View>
+
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -114,124 +118,239 @@ export default function WholesalerAddProductScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <BackButton label="Prices" />
+          <Text style={styles.subtitle}>
+            List an FMCG product so retailers can discover and order from your
+            shop.
+          </Text>
 
+          {/* Product Details Card */}
           <View style={styles.card}>
-            <Text style={styles.heading}>Add a Product</Text>
-            <Text style={styles.subtitle}>
-              Pick it from the MarketLink catalogue.
-            </Text>
-          </View>
+            <Text style={styles.cardTitle}>Product Details</Text>
 
-          <View style={styles.searchContainer}>
-            <Ionicons
-              name="search-outline"
-              size={20}
-              color={colors.textSecondary}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search"
-              placeholderTextColor={colors.textSecondary}
-              value={query}
-              onChangeText={setQuery}
-            />
-          </View>
-
-          {filteredTemplates.map((item) => {
-            const isSelected = item.id === selectedId;
-            return (
-              <TouchableOpacity
-                key={item.id}
-                activeOpacity={0.85}
-                onPress={() => setSelectedId(item.id)}
-                style={[styles.card, isSelected && styles.cardSelected]}
-              >
-                <Text style={styles.productTitle}>{item.name}</Text>
-                <Text style={styles.productPack}>{item.pack}</Text>
-              </TouchableOpacity>
-            );
-          })}
-
-          <TouchableOpacity
-            activeOpacity={0.75}
-            onPress={() =>
-              Alert.alert(
-                "Request Product",
-                "Catalogue additions can be requested via MarketLink Support.",
-              )
-            }
-          >
-            <Text style={styles.requestText}>
-              Cannot find it?{" "}
-              <Text style={styles.requestLink}>Request a new product</Text>
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.card}>
-            <Text style={styles.pricingTitle}>Your price and stock</Text>
-
-            <View style={styles.rowFields}>
-              <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Price per carton (₦)</Text>
-                <TextInput
-                  style={[
-                    styles.fieldInput,
-                    Boolean(errors.price) && styles.inputError,
-                  ]}
-                  value={price}
-                  onChangeText={(value) => {
-                    setPrice(value);
-                    clearFieldError("price");
-                  }}
-                  keyboardType="numeric"
-                />
-                <FieldError message={errors.price} />
-              </View>
-
-              <View style={styles.halfField}>
-                <Text style={styles.fieldLabel}>Stock (cartons)</Text>
-                <TextInput
-                  style={[
-                    styles.fieldInput,
-                    Boolean(errors.stock) && styles.inputError,
-                  ]}
-                  value={stock}
-                  onChangeText={(value) => {
-                    setStock(value);
-                    clearFieldError("stock");
-                  }}
-                  keyboardType="numeric"
-                />
-                <FieldError message={errors.stock} />
-              </View>
-            </View>
-
-            <View style={styles.fullField}>
-              <Text style={styles.fieldLabel}>Minimum order (cartons)</Text>
+            <View style={styles.field}>
+              <Text style={styles.label}>Product Name *</Text>
               <TextInput
-                style={[
-                  styles.fieldInput,
-                  Boolean(errors.minOrder) && styles.inputError,
-                ]}
-                value={minOrder}
+                style={[styles.input, Boolean(errors.name) && styles.inputError]}
+                placeholder="e.g. Indomie Hungryman 40×70g"
+                placeholderTextColor={colors.textLight}
+                value={name}
                 onChangeText={(value) => {
-                  setMinOrder(value);
-                  clearFieldError("minOrder");
+                  setName(value);
+                  clearError("name");
                 }}
-                keyboardType="numeric"
               />
-              <FieldError message={errors.minOrder} />
+              <FieldError message={errors.name} />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Category *</Text>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={[
+                  styles.selectInput,
+                  Boolean(errors.category) && styles.inputError,
+                ]}
+                onPress={() => setShowCategories((prev) => !prev)}
+              >
+                <Text
+                  style={[
+                    styles.selectText,
+                    !category && styles.selectPlaceholder,
+                  ]}
+                >
+                  {category || "Select category"}
+                </Text>
+                <Ionicons
+                  name={showCategories ? "chevron-up" : "chevron-down"}
+                  size={18}
+                  color={colors.textSecondary}
+                />
+              </TouchableOpacity>
+              {showCategories ? (
+                <View style={styles.dropdown}>
+                  {CATEGORIES.map((item) => (
+                    <TouchableOpacity
+                      key={item}
+                      activeOpacity={0.75}
+                      style={[
+                        styles.dropdownOption,
+                        category === item && styles.dropdownOptionActive,
+                      ]}
+                      onPress={() => {
+                        setCategory(item);
+                        setShowCategories(false);
+                        clearError("category");
+                      }}
+                    >
+                      <Text
+                        style={[
+                          styles.dropdownText,
+                          category === item && styles.dropdownTextActive,
+                        ]}
+                      >
+                        {item}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              ) : null}
+              <FieldError message={errors.category} />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Brand *</Text>
+              <TextInput
+                style={[styles.input, Boolean(errors.brand) && styles.inputError]}
+                placeholder="e.g. Indomie"
+                placeholderTextColor={colors.textLight}
+                value={brand}
+                onChangeText={(value) => {
+                  setBrand(value);
+                  clearError("brand");
+                }}
+              />
+              <FieldError message={errors.brand} />
             </View>
           </View>
 
-          <AppButton
-            title="Add to my store"
-            variant="accent"
-            onPress={handleSaveProduct}
-          />
+          {/* Pricing & Packaging Card */}
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Pricing & Packaging</Text>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Price per Unit (₦) *</Text>
+              <TextInput
+                style={[styles.input, Boolean(errors.price) && styles.inputError]}
+                placeholder="11500"
+                placeholderTextColor={colors.textLight}
+                keyboardType="numeric"
+                value={priceText}
+                onChangeText={(value) => {
+                  setPriceText(value.replace(/[^0-9]/g, ""));
+                  clearError("price");
+                }}
+              />
+              <FieldError message={errors.price} />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>Unit / Pack Size *</Text>
+              <View style={styles.chipsRow}>
+                {PACK_UNITS.map((unit) => {
+                  const selected = packUnit === unit;
+                  return (
+                    <TouchableOpacity
+                      key={unit}
+                      activeOpacity={0.8}
+                      style={[styles.chip, selected && styles.chipActive]}
+                      onPress={() => setPackUnit(unit)}
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          selected && styles.chipTextActive,
+                        ]}
+                      >
+                        {unit}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View style={styles.stepperRow}>
+              <Text style={styles.label}>Minimum Order Quantity (MOQ) *</Text>
+              <View style={styles.stepperControls}>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  style={styles.stepperButton}
+                  onPress={() => setMoq((prev) => Math.max(1, prev - 1))}
+                >
+                  <Ionicons name="remove" size={18} color={colors.text} />
+                </TouchableOpacity>
+                <Text style={styles.stepperValue}>{moq}</Text>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  style={styles.stepperButton}
+                  onPress={() => setMoq((prev) => prev + 1)}
+                >
+                  <Ionicons name="add" size={18} color={colors.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <View style={styles.stepperRow}>
+              <Text style={styles.label}>Available Stock Quantity *</Text>
+              <View style={styles.stepperControls}>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  style={styles.stepperButton}
+                  onPress={() => setStock((prev) => Math.max(0, prev - 5))}
+                >
+                  <Ionicons name="remove" size={18} color={colors.text} />
+                </TouchableOpacity>
+                <Text style={styles.stepperValue}>{stock}</Text>
+                <TouchableOpacity
+                  activeOpacity={0.75}
+                  style={styles.stepperButton}
+                  onPress={() => setStock((prev) => prev + 5)}
+                >
+                  <Ionicons name="add" size={18} color={colors.text} />
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.actions}>
+            <AppButton
+              title="Publish Product"
+              variant="accent"
+              onPress={() => handleSubmit(false)}
+            />
+            <AppButton
+              title="Save as Draft"
+              variant="outline"
+              onPress={() => handleSubmit(true)}
+            />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Confirmation Overlay (Published / Draft Saved) */}
+      <Modal
+        visible={modalMode !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={handleModalDone}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalBadge}>
+              <Ionicons
+                name={modalMode === "draft" ? "bookmark" : "checkmark"}
+                size={28}
+                color={colors.white}
+              />
+            </View>
+            <Text style={styles.modalTitle}>
+              {modalMode === "draft"
+                ? "Draft Saved!"
+                : "Product Published Successfully!"}
+            </Text>
+            <Text style={styles.modalBody}>
+              {modalMode === "draft"
+                ? "Your product has been saved as a draft. You can return anytime to complete and publish it."
+                : "Your product has been successfully published and is now available for retailers to discover and order."}
+            </Text>
+            <AppButton
+              title="Done"
+              variant="accent"
+              onPress={handleModalDone}
+            />
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -244,100 +363,64 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  topBarTitle: {
+    fontSize: typography.fontSize.subtitle,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.text,
+  },
+  topBarSpacer: {
+    width: 60,
+  },
   scrollView: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceMuted,
   },
   container: {
     flexGrow: 1,
     width: "100%",
     maxWidth: 440,
     alignSelf: "center",
-    padding: spacing.xl,
+    padding: spacing.lg,
     gap: spacing.lg,
   },
+  subtitle: {
+    fontSize: typography.fontSize.caption,
+    color: colors.textSecondary,
+    lineHeight: 20,
+  },
   card: {
-    width: "100%",
-    backgroundColor: colors.surface,
-    borderRadius: 12,
+    backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 12,
     padding: spacing.lg,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  cardSelected: {
-    borderWidth: 2,
-    borderColor: colors.primary,
-  },
-  heading: {
-    fontSize: 22,
+  cardTitle: {
+    fontSize: typography.fontSize.body,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-  subtitle: {
-    fontSize: typography.fontSize.body,
-    color: colors.textSecondary,
+  field: {
+    gap: 6,
   },
-  searchContainer: {
-    width: "100%",
-    height: 44,
-    borderWidth: 1,
-    borderColor: colors.borderMuted,
-    borderRadius: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surface,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: typography.fontSize.body,
-    color: colors.text,
-  },
-  productTitle: {
-    fontSize: 18,
+  label: {
+    fontSize: 13,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
   },
-  productPack: {
-    fontSize: typography.fontSize.caption,
-    color: colors.textSecondary,
-  },
-  requestText: {
-    fontSize: typography.fontSize.caption,
-    color: colors.textSecondary,
-  },
-  requestLink: {
-    color: colors.primary,
-    fontWeight: typography.fontWeight.bold,
-  },
-  pricingTitle: {
-    fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
-  rowFields: {
-    flexDirection: "row",
-    gap: spacing.md,
-  },
-  halfField: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  fullField: {
-    width: "100%",
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
-  fieldLabel: {
-    fontSize: typography.fontSize.caption,
-    fontWeight: typography.fontWeight.medium,
-    color: colors.textSecondary,
-  },
-  fieldInput: {
-    height: 48,
+  input: {
+    height: 46,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 8,
@@ -348,5 +431,140 @@ const styles = StyleSheet.create({
   },
   inputError: {
     borderColor: colors.error,
+  },
+  selectInput: {
+    height: 46,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  selectText: {
+    fontSize: typography.fontSize.body,
+    color: colors.text,
+  },
+  selectPlaceholder: {
+    color: colors.textLight,
+  },
+  dropdown: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.white,
+    overflow: "hidden",
+  },
+  dropdownOption: {
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.surfaceMuted,
+  },
+  dropdownOptionActive: {
+    backgroundColor: colors.categorySurface,
+  },
+  dropdownText: {
+    fontSize: typography.fontSize.caption,
+    color: colors.text,
+  },
+  dropdownTextActive: {
+    color: colors.primary,
+    fontWeight: typography.fontWeight.semiBold,
+  },
+  chipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.xs,
+  },
+  chip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  chipActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  chipText: {
+    fontSize: 13,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.textSecondary,
+  },
+  chipTextActive: {
+    color: colors.white,
+  },
+  stepperRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: spacing.sm,
+  },
+  stepperControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  stepperButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperValue: {
+    minWidth: 28,
+    textAlign: "center",
+    fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  actions: {
+    gap: spacing.sm,
+    paddingBottom: spacing.lg,
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(17, 24, 39, 0.45)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.xl,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: colors.white,
+    borderRadius: 16,
+    padding: spacing.xl,
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  modalBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalTitle: {
+    fontSize: typography.fontSize.subtitle,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+    textAlign: "center",
+  },
+  modalBody: {
+    fontSize: typography.fontSize.caption,
+    color: colors.textSecondary,
+    textAlign: "center",
+    lineHeight: 20,
   },
 });
