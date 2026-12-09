@@ -23,7 +23,7 @@ function renderWholesalerTabIcon(
 }
 
 /**
- * Wholesaler bottom tab navigator (Home, Products, Orders, Account).
+ * Wholesaler bottom tab navigator matching Figma (Home, Search, Orders, Profile).
  */
 export default function WholesalerTabsLayout() {
   const insets = useSafeAreaInsets();
@@ -60,8 +60,8 @@ export default function WholesalerTabsLayout() {
       <Tabs.Screen
         name="products"
         options={{
-          title: "Products",
-          tabBarIcon: renderWholesalerTabIcon("cube", "cube-outline"),
+          title: "Search",
+          tabBarIcon: renderWholesalerTabIcon("search", "search-outline"),
         }}
       />
 
@@ -76,7 +76,7 @@ export default function WholesalerTabsLayout() {
       <Tabs.Screen
         name="account"
         options={{
-          title: "Account",
+          title: "Profile",
           tabBarIcon: renderWholesalerTabIcon("person", "person-outline"),
         }}
       />
