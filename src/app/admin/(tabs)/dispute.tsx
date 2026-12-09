@@ -1,116 +1,334 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
+import { router } from "expo-router";
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppButton } from "@/components/ui/AppButton";
+import { useAdmin, type AdminDisputeStatus } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
-const disputes = [
-  { id: "DSP-00124", party: "Mama Gold", status: "Open", color: colors.primary, detail: "Retailer vs Wholesaler" },
-  { id: "DSP-00125", party: "PrimeMart Wholesaler", status: "Under Review", color: colors.accent, detail: "Quantity & quality dispute" },
-  { id: "DSP-00126", party: "Global Trade Hub", status: "Resolved", color: "#16a34a", detail: "Payment resolution" },
-];
+type DisputeFilter = "All" | AdminDisputeStatus;
+
+const FILTERS: DisputeFilter[] = ["All", "Open", "Under Review", "Resolved"];
 
 export default function AdminDisputesScreen() {
-  const [filter, setFilter] = useState("All");
-  const [selected, setSelected] = useState<(typeof disputes)[number] | null>(null);
-  const [resolution, setResolution] = useState("Refund Retailer");
-  const [note, setNote] = useState("");
-  const visible = disputes.filter((item) => filter === "All" || item.status === filter);
+  const { disputes } = useAdmin();
+  const [filter, setFilter] = useState<DisputeFilter>("All");
+  const [search, setSearch] = useState("");
+
+  const openCount = 7 + disputes.filter((d) => d.status === "Open").length;
+  const reviewCount =
+    5 + disputes.filter((d) => d.status === "Under Review").length;
+  const resolvedCount =
+    9 + disputes.filter((d) => d.status === "Resolved").length;
+  const totalCount = openCount + reviewCount + resolvedCount;
+
+  const visible = disputes.filter((item) => {
+    if (filter !== "All" && item.status !== filter) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      item.id.toLowerCase().includes(q) ||
+      item.retailerName.toLowerCase().includes(q) ||
+      item.wholesalerName.toLowerCase().includes(q)
+    );
+  });
+
+  const badgeColor = (status: AdminDisputeStatus) => {
+    if (status === "Resolved") return "#16a34a";
+    if (status === "Under Review") return colors.accent;
+    return colors.primary;
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.hero}>
-        <Text style={styles.title}>Resolve Disputes</Text>
-        <Text style={styles.subtitle}>Review and manage reported issues.</Text>
-      </View>
-      <View style={styles.stats}>
-        <View style={styles.stat}><Text style={styles.statLabel}>Total Disputes</Text><Text style={styles.statValue}>24</Text></View>
-        <View style={styles.stat}><Text style={styles.statLabel}>Open Dispute</Text><Text style={styles.statValue}>8</Text></View>
-        <View style={styles.stat}><Text style={styles.statLabel}>Under Review</Text><Text style={styles.statValue}>6</Text></View>
-        <View style={styles.stat}><Text style={styles.statLabel}>Resolved</Text><Text style={styles.statValue}>10</Text></View>
-      </View>
-      <View style={styles.search}><Ionicons name="search-outline" size={20} color={colors.textLight} /><TextInput style={styles.searchInput} placeholder="Search by dispute ID, retailer or wholesaler" /></View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-        {["All", "Open", "Under Review", "Resolved"].map((item) => (
-          <Pressable key={item} style={[styles.filter, filter === item && styles.filterActive]} onPress={() => setFilter(item)}><Text style={[styles.filterText, filter === item && styles.filterTextActive]}>{item}</Text></Pressable>
-        ))}
-      </ScrollView>
-      <ScrollView contentContainerStyle={styles.list}>
-        {visible.map((item) => (
-          <Pressable key={item.id} style={styles.card} onPress={() => setSelected(item)}>
-            <View style={styles.cardTop}><View><Text style={styles.id}>{item.id}</Text><Text style={styles.party}>{item.party}</Text></View><View style={[styles.badge, { backgroundColor: item.color }]}><Text style={styles.badgeText}>{item.status}</Text></View></View>
-            <Text style={styles.detail}>{item.detail}</Text>
-            <View style={styles.cardBottom}><Text style={styles.date}>Dec 3, 2026</Text><Ionicons name="chevron-forward" size={18} /></View>
-            <AppButton title="View Details" variant="secondary" size="sm" onPress={() => setSelected(item)} />
+        <View style={styles.heroRow}>
+          <View style={styles.heroCopy}>
+            <Text style={styles.title}>Resolve Disputes</Text>
+            <Text style={styles.subtitle}>
+              Review and manage reported issues.
+            </Text>
+          </View>
+          <Pressable
+            hitSlop={8}
+            onPress={() =>
+              Alert.alert(
+                "Dispute Alerts",
+                `${openCount} open disputes require admin attention.`,
+              )
+            }
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={22}
+              color={colors.white}
+            />
           </Pressable>
-        ))}
-      </ScrollView>
+        </View>
+      </View>
 
-      <Modal visible={Boolean(selected)} transparent animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeader}><Pressable onPress={() => setSelected(null)}><Ionicons name="arrow-back" size={24} color={colors.text} /></Pressable><Text style={styles.modalTitle}>Dispute Details</Text></View>
-            <Text style={styles.modalId}>{selected?.id}</Text>
-            <View style={styles.parties}><View style={styles.partyBox}><Text style={styles.partyLabel}>Retailer</Text><Text style={styles.partyName}>Mama Gold</Text></View><View style={styles.partyBox}><Text style={styles.partyLabel}>Wholesaler</Text><Text style={styles.partyName}>PrimeMart</Text></View></View>
-            <View style={styles.description}><Text style={styles.descriptionTitle}>Complaint Description</Text><Text style={styles.descriptionText}>Items received are different from what was ordered. The products quality is poor.</Text></View>
-            <Text style={styles.sectionTitle}>Set Resolution Decision</Text>
-            {["Refund Retailer", "Release Payment", "Other Resolution"].map((item) => (
-              <Pressable key={item} style={styles.radioRow} onPress={() => setResolution(item)}><Ionicons name={resolution === item ? "radio-button-on" : "radio-button-off"} size={22} color={colors.primary} /><Text style={styles.radioText}>{item}</Text></Pressable>
-            ))}
-            <Text style={styles.fieldLabel}>Resolution Notes</Text><TextInput style={styles.note} multiline value={note} onChangeText={setNote} placeholder="Add a short resolution note" />
-            <AppButton title="Confirm Resolution" onPress={() => setSelected(null)} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        <View style={styles.stats}>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>Total Disputes</Text>
+            <Text style={styles.statValue}>{totalCount}</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>Open Dispute</Text>
+            <Text style={styles.statValue}>{openCount}</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>Under Review</Text>
+            <Text style={styles.statValue}>{reviewCount}</Text>
+          </View>
+          <View style={styles.stat}>
+            <Text style={styles.statLabel}>Resolved</Text>
+            <Text style={styles.statValue}>{resolvedCount}</Text>
           </View>
         </View>
-      </Modal>
+
+        <View style={styles.search}>
+          <Ionicons name="search-outline" size={20} color={colors.textLight} />
+          <TextInput
+            style={styles.searchInput}
+            value={search}
+            onChangeText={setSearch}
+            placeholder="Search by dispute ID, retailer or wholesaler"
+            placeholderTextColor={colors.textLight}
+          />
+        </View>
+
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+        >
+          {FILTERS.map((item) => (
+            <Pressable
+              key={item}
+              style={[styles.filter, filter === item && styles.filterActive]}
+              onPress={() => setFilter(item)}
+            >
+              <Text
+                style={[
+                  styles.filterText,
+                  filter === item && styles.filterTextActive,
+                ]}
+              >
+                {item}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+
+        <View style={styles.list}>
+          {visible.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Text style={styles.emptyTitle}>No matching disputes</Text>
+              <Text style={styles.emptySubtitle}>
+                Try another search term or status filter.
+              </Text>
+            </View>
+          ) : (
+            visible.map((item) => (
+              <Pressable
+                key={item.id}
+                style={styles.card}
+                onPress={() =>
+                  router.push({
+                    pathname: "/admin/dispute/[id]",
+                    params: { id: item.id },
+                  })
+                }
+              >
+                <View style={styles.cardTop}>
+                  <View style={styles.cardTitleGroup}>
+                    <Text style={styles.id}>{item.id}</Text>
+                    <Text style={styles.party}>
+                      {item.retailerName} vs {item.wholesalerName}
+                    </Text>
+                  </View>
+                  <View
+                    style={[
+                      styles.badge,
+                      { backgroundColor: badgeColor(item.status) },
+                    ]}
+                  >
+                    <Text style={styles.badgeText}>{item.status}</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.detail}>{item.summary}</Text>
+
+                <View style={styles.cardBottom}>
+                  <Text style={styles.date}>{item.dateLabel}</Text>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.textSecondary}
+                  />
+                </View>
+
+                <AppButton
+                  title="View Details"
+                  variant="secondary"
+                  size="sm"
+                  onPress={() =>
+                    router.push({
+                      pathname: "/admin/dispute/[id]",
+                      params: { id: item.id },
+                    })
+                  }
+                />
+              </Pressable>
+            ))
+          )}
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surfaceMuted },
-  hero: { backgroundColor: colors.primary, padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { color: colors.white, fontSize: 26, fontWeight: typography.fontWeight.bold },
-  subtitle: { color: colors.white, marginTop: spacing.xs },
-  stats: { flexDirection: "row", flexWrap: "wrap", padding: spacing.lg, gap: spacing.sm },
-  stat: { width: "48%", height: 74, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.sm, justifyContent: "center" },
-  statLabel: { color: colors.textSecondary, fontSize: 11 },
-  statValue: { fontSize: 22, fontWeight: typography.fontWeight.bold },
-  search: { height: 48, marginHorizontal: spacing.lg, borderWidth: 1, borderColor: colors.border, borderRadius: 8, backgroundColor: colors.white, flexDirection: "row", alignItems: "center", paddingHorizontal: spacing.md, gap: spacing.sm },
-  searchInput: { flex: 1 },
-  filters: { padding: spacing.lg, gap: spacing.sm },
-  filter: { height: 36, borderWidth: 1, borderColor: colors.border, borderRadius: 18, paddingHorizontal: spacing.md, alignItems: "center", justifyContent: "center", backgroundColor: colors.white },
+  hero: {
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.lg,
+  },
+  heroRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  heroCopy: { flex: 1 },
+  title: {
+    color: colors.white,
+    fontSize: 25,
+    fontWeight: typography.fontWeight.bold,
+  },
+  subtitle: { color: "#dbeafe", marginTop: 3, fontSize: 13 },
+  scrollContent: {
+    paddingBottom: spacing.xl,
+  },
+  stats: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    padding: spacing.lg,
+    gap: spacing.sm,
+  },
+  stat: {
+    width: "48%",
+    height: 74,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    padding: spacing.sm,
+    justifyContent: "center",
+  },
+  statLabel: { color: colors.textSecondary, fontSize: 11.5 },
+  statValue: {
+    fontSize: 22,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  search: {
+    height: 46,
+    marginHorizontal: spacing.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    backgroundColor: colors.white,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  searchInput: { flex: 1, color: colors.text },
+  filters: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    gap: spacing.sm,
+  },
+  filter: {
+    height: 34,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 17,
+    paddingHorizontal: spacing.md,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.white,
+  },
   filterActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   filterText: { color: colors.textSecondary, fontSize: 12 },
-  filterTextActive: { color: colors.white, fontWeight: typography.fontWeight.bold },
-  list: { paddingHorizontal: spacing.lg, gap: spacing.sm, paddingBottom: 90 },
-  card: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: spacing.md, gap: spacing.sm },
-  cardTop: { flexDirection: "row", justifyContent: "space-between" },
-  id: { fontWeight: typography.fontWeight.bold },
+  filterTextActive: {
+    color: colors.white,
+    fontWeight: typography.fontWeight.bold,
+  },
+  list: { paddingHorizontal: spacing.lg, gap: spacing.sm },
+  emptyCard: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: spacing.xl,
+    alignItems: "center",
+    gap: 4,
+  },
+  emptyTitle: { fontWeight: typography.fontWeight.bold, color: colors.text },
+  emptySubtitle: { fontSize: 12.5, color: colors.textSecondary },
+  card: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: spacing.md,
+    gap: spacing.xs,
+  },
+  cardTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  cardTitleGroup: { flex: 1, gap: 2 },
+  id: { fontWeight: typography.fontWeight.bold, color: colors.text },
   party: { color: colors.textSecondary, fontSize: 12 },
-  badge: { height: 24, borderRadius: 12, paddingHorizontal: spacing.sm, justifyContent: "center" },
-  badgeText: { color: colors.white, fontSize: 10, fontWeight: typography.fontWeight.bold },
-  detail: { color: colors.textSecondary, fontSize: 12 },
-  cardBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  badge: {
+    height: 22,
+    borderRadius: 11,
+    paddingHorizontal: spacing.sm,
+    justifyContent: "center",
+  },
+  badgeText: {
+    color: colors.white,
+    fontSize: 10.5,
+    fontWeight: typography.fontWeight.bold,
+  },
+  detail: { color: colors.textSecondary, fontSize: 12.5 },
+  cardBottom: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
   date: { color: colors.textLight, fontSize: 11 },
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(15,23,42,.45)", justifyContent: "flex-end" },
-  modalCard: { maxHeight: "92%", backgroundColor: colors.white, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: spacing.xl, gap: spacing.sm },
-  modalHeader: { flexDirection: "row", alignItems: "center", gap: spacing.md },
-  modalTitle: { fontSize: 20, fontWeight: typography.fontWeight.bold },
-  modalId: { fontWeight: typography.fontWeight.bold },
-  parties: { flexDirection: "row", gap: spacing.sm },
-  partyBox: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.sm },
-  partyLabel: { color: colors.textSecondary, fontSize: 11 },
-  partyName: { fontWeight: typography.fontWeight.bold },
-  description: { borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.sm },
-  descriptionTitle: { fontWeight: typography.fontWeight.bold },
-  descriptionText: { color: colors.textSecondary, fontSize: 12, marginTop: spacing.xs },
-  sectionTitle: { fontWeight: typography.fontWeight.bold, marginTop: spacing.sm },
-  radioRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  radioText: { fontWeight: typography.fontWeight.semiBold },
-  fieldLabel: { fontWeight: typography.fontWeight.bold, marginTop: spacing.sm },
-  note: { height: 90, borderWidth: 1, borderColor: colors.border, borderRadius: 8, padding: spacing.md, textAlignVertical: "top" },
 });
