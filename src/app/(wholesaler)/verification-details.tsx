@@ -184,9 +184,7 @@ export default function WholesalerVerificationDetailsScreen() {
               style={styles.simulateButton}
               onPress={() => setVerificationStatus("approved")}
             >
-              <Text style={styles.simulateButtonText}>
-                Simulate Active Verification (Testing)
-              </Text>
+              <Text style={styles.simulateButtonText}>Simulate Active</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -403,13 +401,17 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   simulateButton: {
-    paddingVertical: spacing.sm,
-    borderRadius: 6,
-    backgroundColor: colors.categorySurface,
+    alignSelf: "center",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
     alignItems: "center",
   },
   simulateButtonText: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
   },
