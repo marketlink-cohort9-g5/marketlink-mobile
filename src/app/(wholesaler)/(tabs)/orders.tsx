@@ -43,8 +43,13 @@ function getFilterMatchStatus(filter: OrderFilter): WholesalerOrderStatus | null
  * Wholesaler incoming orders queue matching Figma Orders Retailer.
  */
 export default function WholesalerOrdersTabScreen() {
-  const { orders, confirmOrder, completeOrder, simulateIncomingOrder } =
-    useWholesaler();
+  const {
+    orders,
+    confirmOrder,
+    completeOrder,
+    simulateIncomingOrder,
+    loadDemoData,
+  } = useWholesaler();
   const [query, setQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<OrderFilter>("All");
 
@@ -161,10 +166,30 @@ export default function WholesalerOrdersTabScreen() {
 
         {filteredOrders.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>No orders match this filter</Text>
-            <Text style={styles.emptySubtitle}>
-              Tap the refresh button above to simulate a new incoming order.
+            <Text style={styles.emptyTitle}>
+              {orders.length === 0
+                ? "No orders yet"
+                : "No orders match this filter"}
             </Text>
+            <Text style={styles.emptySubtitle}>
+              {orders.length === 0
+                ? "Orders from retailers will appear here."
+                : "Try another search or filter."}
+            </Text>
+            {orders.length === 0 ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.tinyDemoPill}
+                onPress={loadDemoData}
+              >
+                <Ionicons
+                  name="sparkles-outline"
+                  size={11}
+                  color={colors.primary}
+                />
+                <Text style={styles.tinyDemoText}>Load Demo</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : (
           <View style={styles.orderList}>
@@ -518,5 +543,22 @@ const styles = StyleSheet.create({
     color: colors.white,
     textAlign: "center",
     lineHeight: 15,
+  },
+  tinyDemoPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
+  },
+  tinyDemoText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
   },
 });

@@ -26,7 +26,7 @@ const FILTERS: ProductFilter[] = ["All", "Published", "Drafts", "Out of Stock"];
  * Wholesaler products listing tab with search, draft/stock filters, and quick price updates.
  */
 export default function WholesalerProductsTabScreen() {
-  const { products } = useWholesaler();
+  const { products, loadDemoData } = useWholesaler();
   const [query, setQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<ProductFilter>("All");
 
@@ -126,10 +126,30 @@ export default function WholesalerProductsTabScreen() {
 
         {filteredProducts.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Text style={styles.emptyTitle}>No matching products</Text>
-            <Text style={styles.emptySubtitle}>
-              Try another search term or add a new product to your store.
+            <Text style={styles.emptyTitle}>
+              {products.length === 0
+                ? "No products yet"
+                : "No matching products"}
             </Text>
+            <Text style={styles.emptySubtitle}>
+              {products.length === 0
+                ? "Add a product above to list it for retailers."
+                : "Try another search term or add a new product to your store."}
+            </Text>
+            {products.length === 0 ? (
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.tinyDemoPill}
+                onPress={loadDemoData}
+              >
+                <Ionicons
+                  name="sparkles-outline"
+                  size={11}
+                  color={colors.primary}
+                />
+                <Text style={styles.tinyDemoText}>Load Demo</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         ) : (
           <View style={styles.list}>
@@ -388,6 +408,23 @@ const styles = StyleSheet.create({
   },
   editPriceText: {
     fontSize: 13,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
+  },
+  tinyDemoPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
+  },
+  tinyDemoText: {
+    fontSize: 11,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
   },
