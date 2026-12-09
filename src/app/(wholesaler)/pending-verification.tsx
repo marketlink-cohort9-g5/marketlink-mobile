@@ -117,33 +117,30 @@ export default function WholesalerPendingVerificationScreen() {
           </Text>
         </TouchableOpacity>
 
-        {/* Non-blocking QA Simulation Controls until backend review API is connected */}
-        <View style={styles.simulateCard}>
-          <Text style={styles.simulateBadge}>TESTING MODE (NO BACKEND)</Text>
-          <Text style={styles.simulateTitle}>Simulate Verification Outcome</Text>
-          <Text style={styles.simulateBody}>
-            Skip waiting for admin review while backend is not connected:
-          </Text>
-
-          <View style={styles.simulateButtons}>
-            <AppButton
-              title="Simulate Approved"
-              size="sm"
-              onPress={handleSimulateApproved}
-            />
-            <AppButton
-              title="Simulate More Info Needed"
-              variant="outline"
-              size="sm"
-              onPress={handleSimulateMoreInfo}
-            />
-            <AppButton
-              title="Simulate Not Approved"
-              variant="secondary"
-              size="sm"
-              onPress={handleSimulateRejected}
-            />
-          </View>
+        {/* Compact QA Simulation Row until backend review API is connected */}
+        <View style={styles.simulateRow}>
+          <Text style={styles.simulateLabel}>Test:</Text>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.tinySimPill}
+            onPress={handleSimulateApproved}
+          >
+            <Text style={styles.tinySimPillText}>Approved</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.tinySimPill}
+            onPress={handleSimulateMoreInfo}
+          >
+            <Text style={styles.tinySimPillText}>More Info</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.tinySimPill}
+            onPress={handleSimulateRejected}
+          >
+            <Text style={styles.tinySimPillText}>Not Approved</Text>
+          </TouchableOpacity>
         </View>
 
         <ContactSupportButton />
@@ -291,34 +288,29 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 22,
   },
-  simulateCard: {
-    width: "100%",
-    backgroundColor: colors.categorySurface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderStyle: "dashed",
-    borderRadius: 12,
-    padding: spacing.lg,
-    gap: spacing.sm,
+  simulateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    flexWrap: "wrap",
+    gap: 6,
   },
-  simulateBadge: {
-    fontSize: 12,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
-    letterSpacing: 0.6,
-  },
-  simulateTitle: {
-    fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
-  },
-  simulateBody: {
-    fontSize: typography.fontSize.caption,
+  simulateLabel: {
+    fontSize: 11,
     color: colors.textSecondary,
-    lineHeight: 20,
+    fontWeight: typography.fontWeight.medium,
   },
-  simulateButtons: {
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+  tinySimPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
+  },
+  tinySimPillText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
   },
 });
