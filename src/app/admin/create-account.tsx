@@ -1,18 +1,20 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CheckboxRow } from "@/components/ui/CheckboxRow";
 import { AppButton } from "@/components/ui/AppButton";
 import { OnboardingHeader } from "@/components/auth/OnboardingHeader";
 import { FieldError } from "@/components/ui/FieldError";
+import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 import { doPinsMatch, isValidPhone, isValidPin } from "@/utils/validators";
 
 export default function AdminCreateAccountScreen() {
+  const { registerAdmin } = useAdmin();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -28,7 +30,8 @@ export default function AdminCreateAccountScreen() {
     if (!isValidPin(pin)) { setError("Please enter a 4-digit PIN."); return; }
     if (!doPinsMatch(pin, confirmPin)) { setError("PINs do not match."); return; }
     if (!terms) { setError("Please accept the Terms and Privacy Policy."); return; }
-    router.push("/(admin)/verify-method");
+    registerAdmin({ name: fullName, email, phone });
+    router.push("/admin/verify-method");
   };
 
   return (

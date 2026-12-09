@@ -6,11 +6,13 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppButton } from "@/components/ui/AppButton";
 import { FieldError } from "@/components/ui/FieldError";
+import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 
 export default function AdminLoginScreen() {
+  const { signInAdmin } = useAdmin();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -23,7 +25,8 @@ export default function AdminLoginScreen() {
     setEmailError(nextEmailError);
     setPasswordError(nextPasswordError);
     if (!nextEmailError && !nextPasswordError) {
-      router.replace("/(admin)/(tabs)");
+      signInAdmin(email);
+      router.replace("/admin/(tabs)");
     }
   };
 
@@ -61,8 +64,8 @@ export default function AdminLoginScreen() {
             <AppButton title="Login" onPress={login} />
 
             <View style={styles.footer}>
-              <Text>Don't have an account yet? </Text>
-              <Pressable onPress={() => router.push("/(admin)/create-account")}><Text style={styles.signUp}>Sign up here</Text></Pressable>
+              <Text>Don&apos;t have an account yet? </Text>
+              <Pressable onPress={() => router.push("/admin/create-account")}><Text style={styles.signUp}>Sign up here</Text></Pressable>
             </View>
           </View>
         </ScrollView>
@@ -87,5 +90,5 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: "flex-end", marginTop: -spacing.sm },
   forgotText: { textDecorationLine: "underline", fontWeight: typography.fontWeight.semiBold },
   footer: { flexDirection: "row", alignItems: "center" },
-  signUp: { textDecorationLine: "underline", fontWeight: typography.fontWeight.bold },
+  signUp: { textDecorationLine: "underline", fontWeight: typography.fontWeight.bold, color: colors.primary },
 });
