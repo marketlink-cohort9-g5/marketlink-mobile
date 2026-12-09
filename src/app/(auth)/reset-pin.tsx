@@ -18,6 +18,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 import { isValidPhone } from "@/utils/validators";
 
 /**
@@ -62,7 +63,7 @@ export default function ResetPinScreen() {
           <OnboardingHeader
             showBack
             backLabel="Back to log in"
-            onBackPress={() => router.replace("/(auth)/login")}
+            onBackPress={() => resetToRoute("/(auth)/login")}
           />
 
           <Text style={styles.title}>Reset Your Pin</Text>
@@ -102,7 +103,7 @@ export default function ResetPinScreen() {
               <Text style={styles.loginText}>Remembered it? </Text>
               <TouchableOpacity
                 activeOpacity={0.75}
-                onPress={() => router.replace("/(auth)/login")}
+                onPress={() => resetToRoute("/(auth)/login")}
               >
                 <Text style={styles.loginLink}>Log In</Text>
               </TouchableOpacity>

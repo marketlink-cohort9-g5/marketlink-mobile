@@ -17,6 +17,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 
 /**
  * Wholesaler account and settings tab matching Figma Wholesaler Account.
@@ -36,7 +37,7 @@ export default function WholesalerAccountScreen() {
   const handleLogout = async () => {
     const performLogout = async () => {
       await signOut();
-      router.replace("/(auth)/login");
+      resetToRoute("/(auth)/login");
     };
 
     if (Platform.OS === "web") {

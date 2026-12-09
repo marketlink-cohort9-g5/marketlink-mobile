@@ -8,7 +8,7 @@ import { colors } from "@/theme/colors";
  * Entry route directing authenticated users to their role dashboard or Welcome screen.
  */
 export default function Index() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isReturningUser, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -19,7 +19,9 @@ export default function Index() {
   }
 
   if (!isAuthenticated || !user) {
-    return <Redirect href="/(auth)/welcome" />;
+    return (
+      <Redirect href={isReturningUser ? "/(auth)/login" : "/(auth)/welcome"} />
+    );
   }
 
   if (user.role === "retailer") {
@@ -38,7 +40,9 @@ export default function Index() {
     );
   }
 
-  return <Redirect href="/(auth)/welcome" />;
+  return (
+    <Redirect href={isReturningUser ? "/(auth)/login" : "/(auth)/welcome"} />
+  );
 }
 
 const styles = StyleSheet.create({

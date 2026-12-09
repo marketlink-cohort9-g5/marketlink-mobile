@@ -42,7 +42,15 @@ export default function RootLayout() {
               headerShown: false,
               animation: "slide_from_right",
             }}
-          />
+          >
+            <Stack.Screen
+              name="(auth)/login"
+              options={{
+                gestureEnabled: false,
+                headerBackVisible: false,
+              }}
+            />
+          </Stack>
         </ThemeProvider>
       </AuthProvider>
     </ReduxProvider>

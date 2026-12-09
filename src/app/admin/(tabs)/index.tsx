@@ -1,12 +1,13 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 
 export default function AdminDashboardScreen() {
   const { businesses, activities } = useAdmin();
@@ -25,6 +26,22 @@ export default function AdminDashboardScreen() {
     return colors.primary;
   };
 
+  const handleExitAdmin = () => {
+    if (Platform.OS === "web") {
+      resetToRoute("/(auth)/login");
+      return;
+    }
+
+    Alert.alert("Exit Admin", "Return to the Welcome Back sign-in screen?", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Sign Out",
+        style: "destructive",
+        onPress: () => resetToRoute("/(auth)/login"),
+      },
+    ]);
+  };
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
@@ -36,22 +53,36 @@ export default function AdminDashboardScreen() {
             <Text style={styles.kicker}>Admin Dashboard</Text>
             <Text style={styles.title}>Overview</Text>
           </View>
-          <Pressable
-            style={styles.notification}
-            accessibilityRole="button"
-            onPress={() =>
-              Alert.alert(
-                "Notifications",
-                `${pendingCount} wholesaler applications pending review.`,
-              )
-            }
-          >
-            <Ionicons
-              name="notifications-outline"
-              size={22}
-              color={colors.text}
-            />
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              style={styles.notification}
+              accessibilityRole="button"
+              onPress={() =>
+                Alert.alert(
+                  "Notifications",
+                  `${pendingCount} wholesaler applications pending review.`,
+                )
+              }
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={22}
+                color={colors.text}
+              />
+            </Pressable>
+            <Pressable
+              style={styles.notification}
+              accessibilityRole="button"
+              accessibilityLabel="Log Out"
+              onPress={handleExitAdmin}
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={22}
+                color={colors.error}
+              />
+            </Pressable>
+          </View>
         </View>
 
         <Text style={styles.subtitle}>
@@ -142,6 +173,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
   },
   kicker: {
     color: colors.primary,

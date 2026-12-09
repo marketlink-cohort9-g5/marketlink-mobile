@@ -14,6 +14,7 @@ interface AuthContextType {
   user: User | null;
   token: string | null;
   isAuthenticated: boolean;
+  isReturningUser: boolean;
   isLoading: boolean;
   setSession: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
@@ -21,25 +22,33 @@ interface AuthContextType {
 
 const TOKEN_KEY = "marketlink_auth_token";
 const USER_KEY = "marketlink_user";
+const RETURNING_USER_KEY = "marketlink_has_account";
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [isReturningUser, setIsReturningUser] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   // Restore the previous login session when the app opens.
   useEffect(() => {
     const restoreSession = async () => {
       try {
-        const savedToken = await SecureStore.getItem(TOKEN_KEY);
-        const savedUser = await SecureStore.getItem(USER_KEY);
+        const [savedToken, savedUser, hasAccount] = await Promise.all([
+          SecureStore.getItem(TOKEN_KEY),
+          SecureStore.getItem(USER_KEY),
+          SecureStore.getItem(RETURNING_USER_KEY),
+        ]);
 
         if (savedToken && savedUser) {
           setToken(savedToken);
           setUser(JSON.parse(savedUser) as User);
         }
+        setIsReturningUser(
+          hasAccount === "1" || Boolean(savedToken && savedUser),
+        );
       } catch (error) {
         console.error("Could not restore login session:", error);
       } finally {
@@ -50,22 +59,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     restoreSession();
   }, []);
 
-  // Save a new login session securely.
+  // Save a new login session securely and remember that this user has an account.
   const setSession = async (newToken: string, newUser: User): Promise<void> => {
-    await SecureStore.setItem(TOKEN_KEY, newToken);
-    await SecureStore.setItem(USER_KEY, JSON.stringify(newUser));
+    await Promise.all([
+      SecureStore.setItem(TOKEN_KEY, newToken),
+      SecureStore.setItem(USER_KEY, JSON.stringify(newUser)),
+      SecureStore.setItem(RETURNING_USER_KEY, "1"),
+    ]);
 
     setToken(newToken);
     setUser(newUser);
+    setIsReturningUser(true);
   };
 
-  // Remove the current login session.
+  // Remove the current login session while keeping returning-user status for Welcome Back routing.
   const signOut = async (): Promise<void> => {
     await SecureStore.deleteItem(TOKEN_KEY);
     await SecureStore.deleteItem(USER_KEY);
+    await SecureStore.setItem(RETURNING_USER_KEY, "1");
 
     setToken(null);
     setUser(null);
+    setIsReturningUser(true);
   };
 
   return (
@@ -74,6 +89,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         user,
         token,
         isAuthenticated: Boolean(token && user),
+        isReturningUser,
         isLoading,
         setSession,
         signOut,

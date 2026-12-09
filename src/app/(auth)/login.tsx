@@ -1,6 +1,7 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import {
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -20,10 +21,11 @@ import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 import { isValidPhone, isValidPin } from "@/utils/validators";
 
 /**
- * Sign In screen matching Figma Sign In frame.
+ * Sign In / Welcome Back screen with back-lock and compact Wholesaler/Admin QA shortcuts.
  */
 export default function LoginScreen() {
   const { user, setSession } = useAuth();
@@ -31,6 +33,17 @@ export default function LoginScreen() {
   const [pin, setPin] = useState("");
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [pinError, setPinError] = useState<string | null>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        () => router.canGoBack(),
+      );
+
+      return () => subscription.remove();
+    }, []),
+  );
 
   const handleLogin = async () => {
     let nextPhoneError: string | null = null;
@@ -68,11 +81,29 @@ export default function LoginScreen() {
       shopAddress: user?.shopAddress,
     });
 
-    router.replace(
+    resetToRoute(
       targetRole === "wholesaler"
         ? "/(wholesaler)/(tabs)/home"
         : "/(retailer)/(tabs)/home",
     );
+  };
+
+  const handleQuickWholesalerLogin = async () => {
+    await setSession("demo_token", {
+      id: "user_wholesaler_demo",
+      name: "Adebayo Ogunlesi",
+      phone: "08034567890",
+      email: "ade@provisionstores.ng",
+      role: "wholesaler",
+      isVerified: true,
+      shopName: "Ade Provision Stores",
+    });
+
+    resetToRoute("/(wholesaler)/(tabs)/home");
+  };
+
+  const handleQuickAdminLogin = () => {
+    resetToRoute("/admin/(tabs)");
   };
 
   return (
@@ -87,7 +118,7 @@ export default function LoginScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <OnboardingHeader showBack />
+          <OnboardingHeader showBack={false} />
 
           <Text style={styles.title}>Welcome Back!</Text>
 
@@ -145,6 +176,26 @@ export default function LoginScreen() {
                 onPress={() => router.push("/(auth)/onboarding")}
               >
                 <Text style={styles.createAccountText}>Create Account</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.quickAccessRow}>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.quickRoleButton}
+                onPress={() => void handleQuickWholesalerLogin()}
+              >
+                <Text style={styles.quickRoleText}>Sign in as Wholesaler</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={[styles.quickRoleButton, styles.quickAdminButton]}
+                onPress={handleQuickAdminLogin}
+              >
+                <Text style={[styles.quickRoleText, styles.quickAdminText]}>
+                  Sign in as Admin
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -235,5 +286,33 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontSize: typography.fontSize.body,
     fontWeight: typography.fontWeight.bold,
+  },
+  quickAccessRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  quickRoleButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
+  },
+  quickRoleText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
+  },
+  quickAdminButton: {
+    borderColor: "#fed7aa",
+    backgroundColor: "#fef3c7",
+  },
+  quickAdminText: {
+    color: colors.accent,
   },
 });

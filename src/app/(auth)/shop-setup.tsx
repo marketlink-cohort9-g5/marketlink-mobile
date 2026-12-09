@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,6 +18,7 @@ import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 
 const SHOP_TYPES = ["Provision Store", "Supermarket", "Mini-Mart", "Kiosk"] as const;
 
@@ -72,11 +72,11 @@ export default function ShopSetupScreen() {
         shopAddress: shopAddress.trim(),
       });
     }
-    router.replace("/(auth)/login");
+    resetToRoute("/(auth)/login");
   };
 
   const handleSkip = () => {
-    router.replace("/(auth)/login");
+    resetToRoute("/(auth)/login");
   };
 
   return (

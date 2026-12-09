@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,6 +10,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 
 const DELIVERY_AREAS = [
   "Lagos Island",
@@ -81,7 +82,7 @@ export default function WholesalerDeliveryScreen() {
     }
 
     setErrors({});
-    router.replace({
+    resetToRoute({
       pathname: "/(wholesaler)/pending-verification",
       params: {
         businessName: businessName || "Ade Provision Store",

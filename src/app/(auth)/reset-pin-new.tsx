@@ -1,4 +1,3 @@
-import { router } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
@@ -18,6 +17,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 import { doPinsMatch, isValidPin } from "@/utils/validators";
 
 /**
@@ -55,7 +55,7 @@ export default function ResetPinNewScreen() {
     setConfirmPinError(null);
 
     if (Platform.OS === "web") {
-      router.replace("/(auth)/login");
+      resetToRoute("/(auth)/login");
       return;
     }
 
@@ -65,7 +65,7 @@ export default function ResetPinNewScreen() {
       [
         {
           text: "Continue",
-          onPress: () => router.replace("/(auth)/login"),
+          onPress: () => resetToRoute("/(auth)/login"),
         },
       ],
     );

@@ -6,6 +6,7 @@ import { AppButton } from "@/components/ui/AppButton";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 
 export default function WelcomeScreen() {
   return (
@@ -57,7 +58,7 @@ export default function WelcomeScreen() {
         <AppButton
           title="Sign In"
           variant="outlineAccent"
-          onPress={() => router.push("/(auth)/login")}
+          onPress={() => resetToRoute("/(auth)/login")}
         />
       </ScrollView>
     </SafeAreaView>
