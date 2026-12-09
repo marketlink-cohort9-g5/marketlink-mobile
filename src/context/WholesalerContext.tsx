@@ -34,6 +34,7 @@ export interface WholesalerOrderLineItem {
   name: string;
   packLabel: string;
   quantity: number;
+  originalQuantity?: number;
   unitPrice: number;
 }
 
@@ -60,6 +61,8 @@ export interface WholesalerStoreProfile {
   marketArea: string;
   stallAddress: string;
   phone: string;
+  whatsapp: string;
+  avatarUri?: string;
   categories: string;
   approvedDate: string;
   businessHours: string;
@@ -87,6 +90,9 @@ interface WholesalerContextValue {
   declineOrder: (orderId: string, reason: string, note?: string) => void;
   completeOrder: (orderId: string) => void;
   simulateIncomingOrder: () => WholesalerOrder;
+  loadDemoData: () => void;
+  clearDemoData: () => void;
+  hasDemoData: boolean;
 }
 
 const INITIAL_PRODUCTS: WholesalerProductItem[] = [
@@ -250,7 +256,9 @@ export function WholesalerProvider({ children }: { children: ReactNode }) {
   const { user, token, setSession } = useAuth();
 
   const [verificationStatus, setVerificationStatus] =
-    useState<WholesalerVerificationStatus>("pending");
+    useState<WholesalerVerificationStatus>(
+      user?.isVerified ? "approved" : "pending",
+    );
 
   const [profile, setProfile] = useState<WholesalerStoreProfile>({
     wholesalerId: "ML-4092",
@@ -259,14 +267,16 @@ export function WholesalerProvider({ children }: { children: ReactNode }) {
     marketArea: "Jakande Market",
     stallAddress: user?.shopAddress || "Line C, Shop 14",
     phone: user?.phone || "+234 803 456 7890",
+    whatsapp: user?.phone || "+234 803 456 7890",
     categories: "Rice & Grains, Noodles & Pasta, Cooking Oil",
     approvedDate: "14 Oct 2024",
     businessHours: "Mon - Sat • 7:00 AM - 6:00 PM",
     notificationsEnabled: true,
   });
 
-  const [products, setProducts] = useState<WholesalerProductItem[]>(INITIAL_PRODUCTS);
-  const [orders, setOrders] = useState<WholesalerOrder[]>(INITIAL_ORDERS);
+  // Start empty on first load so live dashboard shows onboarding state until user or Demo adds data.
+  const [products, setProducts] = useState<WholesalerProductItem[]>([]);
+  const [orders, setOrders] = useState<WholesalerOrder[]>([]);
 
   const updateProfile = (updates: Partial<WholesalerStoreProfile>) => {
     setProfile((prev) => {
@@ -335,17 +345,26 @@ export function WholesalerProvider({ children }: { children: ReactNode }) {
     reason?: string,
   ) => {
     setOrders((prev) =>
-      prev.map((order) =>
-        order.id === orderId
-          ? {
-              ...order,
-              status: "Adjusted",
-              items,
-              adjustmentReason: reason,
-              updatedLabel: "Adjusted just now",
-            }
-          : order,
-      ),
+      prev.map((order) => {
+        if (order.id !== orderId) return order;
+        const originalById = new Map(
+          order.items.map((orig) => [
+            orig.id,
+            orig.originalQuantity ?? orig.quantity,
+          ]),
+        );
+        const normalizedItems = items.map((item) => ({
+          ...item,
+          originalQuantity: originalById.get(item.id) ?? item.quantity,
+        }));
+        return {
+          ...order,
+          status: "Adjusted",
+          items: normalizedItems,
+          adjustmentReason: reason,
+          updatedLabel: "Adjusted just now",
+        };
+      }),
     );
   };
 
@@ -427,6 +446,26 @@ export function WholesalerProvider({ children }: { children: ReactNode }) {
     return newOrder;
   };
 
+  const loadDemoData = () => {
+    setProducts((prev) => {
+      const existingIds = new Set(prev.map((item) => item.id));
+      const extras = INITIAL_PRODUCTS.filter((item) => !existingIds.has(item.id));
+      return [...extras, ...prev];
+    });
+    setOrders((prev) => {
+      const existingIds = new Set(prev.map((item) => item.id));
+      const extras = INITIAL_ORDERS.filter((item) => !existingIds.has(item.id));
+      return [...extras, ...prev];
+    });
+  };
+
+  const clearDemoData = () => {
+    setProducts([]);
+    setOrders([]);
+  };
+
+  const hasDemoData = products.length > 0 || orders.length > 0;
+
   const value = useMemo<WholesalerContextValue>(
     () => ({
       verificationStatus,
@@ -443,6 +482,9 @@ export function WholesalerProvider({ children }: { children: ReactNode }) {
       declineOrder,
       completeOrder,
       simulateIncomingOrder,
+      loadDemoData,
+      clearDemoData,
+      hasDemoData,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [verificationStatus, profile, products, orders],
