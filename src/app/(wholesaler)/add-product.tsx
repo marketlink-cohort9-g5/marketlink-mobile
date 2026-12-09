@@ -52,10 +52,14 @@ export default function WholesalerAddProductScreen() {
   const [brand, setBrand] = useState("");
   const [priceText, setPriceText] = useState("11500");
   const [packUnit, setPackUnit] = useState<string>("Carton");
+  const [showUnits, setShowUnits] = useState(false);
   const [moq, setMoq] = useState(5);
   const [stock, setStock] = useState(50);
   const [errors, setErrors] = useState<AddProductErrors>({});
   const [modalMode, setModalMode] = useState<"published" | "draft" | null>(null);
+
+  const unitWord = packUnit.split(" ")[0].toLowerCase();
+  const moqUnitLabel = moq === 1 ? unitWord : `${unitWord}s`;
 
   const clearError = (field: keyof AddProductErrors) => {
     setErrors((prev) =>
@@ -105,7 +109,9 @@ export default function WholesalerAddProductScreen() {
       <View style={styles.topBar}>
         <BackButton label="Back" />
         <Text style={styles.topBarTitle}>Add Product</Text>
-        <View style={styles.topBarSpacer} />
+        <View style={styles.topBarIconWrap}>
+          <Ionicons name="cube-outline" size={22} color={colors.primary} />
+        </View>
       </View>
 
       <KeyboardAvoidingView
@@ -125,8 +131,6 @@ export default function WholesalerAddProductScreen() {
 
           {/* Product Details Card */}
           <View style={styles.card}>
-            <Text style={styles.cardTitle}>Product Details</Text>
-
             <View style={styles.field}>
               <Text style={styles.label}>Product Name *</Text>
               <TextInput
@@ -150,7 +154,10 @@ export default function WholesalerAddProductScreen() {
                   styles.selectInput,
                   Boolean(errors.category) && styles.inputError,
                 ]}
-                onPress={() => setShowCategories((prev) => !prev)}
+                onPress={() => {
+                  setShowUnits(false);
+                  setShowCategories((prev) => !prev);
+                }}
               >
                 <Text
                   style={[
@@ -213,66 +220,97 @@ export default function WholesalerAddProductScreen() {
             </View>
           </View>
 
-          {/* Pricing & Packaging Card */}
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Pricing & Packaging</Text>
+          {/* Pricing, Pack Unit & Stock Section */}
+          <View style={styles.pricingCard}>
+            <View style={styles.twoColRow}>
+              <View style={[styles.field, styles.flex]}>
+                <Text style={styles.label}>Price per Unit *</Text>
+                <View
+                  style={[
+                    styles.currencyInputWrap,
+                    Boolean(errors.price) && styles.inputError,
+                  ]}
+                >
+                  <Text style={styles.currencyPrefix}>₦</Text>
+                  <TextInput
+                    style={styles.currencyInput}
+                    placeholder="11,500"
+                    placeholderTextColor={colors.textLight}
+                    keyboardType="numeric"
+                    value={priceText}
+                    onChangeText={(value) => {
+                      setPriceText(value.replace(/[^0-9]/g, ""));
+                      clearError("price");
+                    }}
+                  />
+                </View>
+                <FieldError message={errors.price} />
+              </View>
 
-            <View style={styles.field}>
-              <Text style={styles.label}>Price per Unit (₦) *</Text>
-              <TextInput
-                style={[styles.input, Boolean(errors.price) && styles.inputError]}
-                placeholder="11500"
-                placeholderTextColor={colors.textLight}
-                keyboardType="numeric"
-                value={priceText}
-                onChangeText={(value) => {
-                  setPriceText(value.replace(/[^0-9]/g, ""));
-                  clearError("price");
-                }}
-              />
-              <FieldError message={errors.price} />
-            </View>
-
-            <View style={styles.field}>
-              <Text style={styles.label}>Unit / Pack Size *</Text>
-              <View style={styles.chipsRow}>
-                {PACK_UNITS.map((unit) => {
-                  const selected = packUnit === unit;
-                  return (
-                    <TouchableOpacity
-                      key={unit}
-                      activeOpacity={0.8}
-                      style={[styles.chip, selected && styles.chipActive]}
-                      onPress={() => setPackUnit(unit)}
-                    >
-                      <Text
-                        style={[
-                          styles.chipText,
-                          selected && styles.chipTextActive,
-                        ]}
-                      >
-                        {unit}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
+              <View style={[styles.field, styles.flex]}>
+                <Text style={styles.label}>Unit / Pack Size *</Text>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.selectInput}
+                  onPress={() => {
+                    setShowCategories(false);
+                    setShowUnits((prev) => !prev);
+                  }}
+                >
+                  <Text style={styles.selectText}>{packUnit}</Text>
+                  <Ionicons
+                    name={showUnits ? "chevron-up" : "chevron-down"}
+                    size={18}
+                    color={colors.textSecondary}
+                  />
+                </TouchableOpacity>
               </View>
             </View>
 
-            <View style={styles.stepperRow}>
+            {showUnits ? (
+              <View style={styles.dropdown}>
+                {PACK_UNITS.map((unit) => (
+                  <TouchableOpacity
+                    key={unit}
+                    activeOpacity={0.75}
+                    style={[
+                      styles.dropdownOption,
+                      packUnit === unit && styles.dropdownOptionActive,
+                    ]}
+                    onPress={() => {
+                      setPackUnit(unit);
+                      setShowUnits(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.dropdownText,
+                        packUnit === unit && styles.dropdownTextActive,
+                      ]}
+                    >
+                      {unit}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
+
+            <View style={styles.field}>
               <Text style={styles.label}>Minimum Order Quantity (MOQ) *</Text>
-              <View style={styles.stepperControls}>
+              <View style={styles.fullStepperBox}>
                 <TouchableOpacity
                   activeOpacity={0.75}
-                  style={styles.stepperButton}
+                  hitSlop={10}
                   onPress={() => setMoq((prev) => Math.max(1, prev - 1))}
                 >
                   <Ionicons name="remove" size={18} color={colors.text} />
                 </TouchableOpacity>
-                <Text style={styles.stepperValue}>{moq}</Text>
+                <Text style={styles.stepperValue}>
+                  {moq} {moqUnitLabel}
+                </Text>
                 <TouchableOpacity
                   activeOpacity={0.75}
-                  style={styles.stepperButton}
+                  hitSlop={10}
                   onPress={() => setMoq((prev) => prev + 1)}
                 >
                   <Ionicons name="add" size={18} color={colors.text} />
@@ -280,12 +318,12 @@ export default function WholesalerAddProductScreen() {
               </View>
             </View>
 
-            <View style={styles.stepperRow}>
+            <View style={styles.field}>
               <Text style={styles.label}>Available Stock Quantity *</Text>
-              <View style={styles.stepperControls}>
+              <View style={styles.fullStepperBox}>
                 <TouchableOpacity
                   activeOpacity={0.75}
-                  style={styles.stepperButton}
+                  hitSlop={10}
                   onPress={() => setStock((prev) => Math.max(0, prev - 5))}
                 >
                   <Ionicons name="remove" size={18} color={colors.text} />
@@ -293,7 +331,7 @@ export default function WholesalerAddProductScreen() {
                 <Text style={styles.stepperValue}>{stock}</Text>
                 <TouchableOpacity
                   activeOpacity={0.75}
-                  style={styles.stepperButton}
+                  hitSlop={10}
                   onPress={() => setStock((prev) => prev + 5)}
                 >
                   <Ionicons name="add" size={18} color={colors.text} />
@@ -324,32 +362,43 @@ export default function WholesalerAddProductScreen() {
         animationType="fade"
         onRequestClose={handleModalDone}
       >
-        <View style={styles.modalBackdrop}>
+        <TouchableOpacity
+          activeOpacity={1}
+          style={styles.modalBackdrop}
+          onPress={handleModalDone}
+        >
           <View style={styles.modalCard}>
-            <View style={styles.modalBadge}>
+            {modalMode === "draft" ? (
               <Ionicons
-                name={modalMode === "draft" ? "bookmark" : "checkmark"}
-                size={28}
-                color={colors.white}
+                name="document-text"
+                size={40}
+                color={colors.primary}
               />
-            </View>
+            ) : (
+              <View style={styles.modalBadge}>
+                <Ionicons name="checkmark" size={28} color={colors.white} />
+              </View>
+            )}
             <Text style={styles.modalTitle}>
               {modalMode === "draft"
                 ? "Draft Saved!"
-                : "Product Published Successfully!"}
+                : "Products Published Successfully!"}
             </Text>
             <Text style={styles.modalBody}>
               {modalMode === "draft"
                 ? "Your product has been saved as a draft. You can return anytime to complete and publish it."
                 : "Your product has been successfully published and is now available for retailers to discover and order."}
             </Text>
-            <AppButton
-              title="Done"
-              variant="accent"
-              onPress={handleModalDone}
-            />
+            <View style={styles.modalDoneWrap}>
+              <AppButton
+                title="Done"
+                variant="outline"
+                size="sm"
+                onPress={handleModalDone}
+              />
+            </View>
           </View>
-        </View>
+        </TouchableOpacity>
       </Modal>
     </SafeAreaView>
   );
@@ -378,8 +427,9 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
   },
-  topBarSpacer: {
-    width: 60,
+  topBarIconWrap: {
+    width: 44,
+    alignItems: "flex-end",
   },
   scrollView: {
     flex: 1,
@@ -391,7 +441,7 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: "center",
     padding: spacing.lg,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   subtitle: {
     fontSize: typography.fontSize.caption,
@@ -406,10 +456,17 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.md,
   },
-  cardTitle: {
-    fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
+  pricingCard: {
+    backgroundColor: colors.white,
+    borderWidth: 1.5,
+    borderColor: "#60a5fa",
+    borderRadius: 12,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  twoColRow: {
+    flexDirection: "row",
+    gap: spacing.md,
   },
   field: {
     gap: 6,
@@ -428,6 +485,27 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.body,
     color: colors.text,
     backgroundColor: colors.surface,
+  },
+  currencyInputWrap: {
+    height: 46,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  currencyPrefix: {
+    fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.textSecondary,
+  },
+  currencyInput: {
+    flex: 1,
+    fontSize: typography.fontSize.body,
+    color: colors.text,
   },
   inputError: {
     borderColor: colors.error,
@@ -474,57 +552,20 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: typography.fontWeight.semiBold,
   },
-  chipsRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.xs,
-  },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    borderRadius: 18,
+  fullStepperBox: {
+    height: 46,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.white,
-  },
-  chipActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
-  },
-  chipText: {
-    fontSize: 13,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.textSecondary,
-  },
-  chipTextActive: {
-    color: colors.white,
-  },
-  stepperRow: {
+    borderRadius: 8,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: spacing.sm,
-  },
-  stepperControls: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-  },
-  stepperButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: "center",
-    justifyContent: "center",
   },
   stepperValue: {
-    minWidth: 28,
-    textAlign: "center",
     fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.bold,
+    fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
   },
   actions: {
@@ -566,5 +607,9 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: "center",
     lineHeight: 20,
+  },
+  modalDoneWrap: {
+    width: "100%",
+    marginTop: spacing.xs,
   },
 });
