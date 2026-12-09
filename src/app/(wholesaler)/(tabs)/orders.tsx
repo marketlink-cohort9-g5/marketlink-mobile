@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +19,7 @@ import {
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/format";
 
 type OrderFilter = "All" | "Pending" | "Ready" | "Completed" | "Adjusted" | "Declined";
@@ -89,7 +89,7 @@ export default function WholesalerOrdersTabScreen() {
 
   const handleRefreshOrSimulate = () => {
     const created = simulateIncomingOrder();
-    Alert.alert(
+    AppAlert.alert(
       "Orders Refreshed",
       `New incoming test order ${created.id} from ${created.retailerName} added to your queue.`,
     );

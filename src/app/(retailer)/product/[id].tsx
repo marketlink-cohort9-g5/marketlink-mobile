@@ -1,9 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo } from "react";
 import {
-  Alert,
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +16,7 @@ import {
 } from "@/mocks/productReviews";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { addToCart } from "@/store/slices/cartSlice";
+import { AppAlert } from "@/utils/appAlert";
 
 import {
   selectPackSizes,
@@ -113,7 +112,7 @@ export default function ProductDetailsScreen() {
 
     dispatch(toggleSavedProduct(product.id));
 
-    Alert.alert(
+    AppAlert.alert(
       isSaved ? "Removed from Saved" : "Saved Successfully",
       isSaved
         ? `${product.name} has been removed from your saved products.`
@@ -124,11 +123,7 @@ export default function ProductDetailsScreen() {
   // Handle adding the product to the cart
   const handleAddToCart = (listing: (typeof listings)[number]) => {
     if (listing.stock === "Out of Stock") {
-      if (Platform.OS === "web") {
-        window.alert("Unavailable: This product is currently out of stock.");
-      } else {
-        Alert.alert("Unavailable", "This product is currently out of stock.");
-      }
+      AppAlert.alert("Unavailable", "This product is currently out of stock.");
       return;
     }
 
@@ -145,12 +140,7 @@ export default function ProductDetailsScreen() {
     );
 
     const message = `${product?.name} from ${listing.wholesalerName} has been added to your cart.`;
-
-    if (Platform.OS === "web") {
-      window.alert(`Added to Cart: ${message}`);
-    } else {
-      Alert.alert("Added to Cart", message);
-    }
+    AppAlert.alert("Added to Cart", message);
   };
 
   if (!product) {

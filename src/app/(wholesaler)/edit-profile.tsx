@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +21,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { requestAndOpenPhotoLibrary } from "@/utils/mediaPicker";
 import { isValidPhone } from "@/utils/validators";
 
@@ -107,7 +107,7 @@ export default function EditWholesalerProfileScreen() {
     if (outcome.status === "success") {
       setAvatarUri(outcome.file.uri);
     } else if (outcome.status === "denied" || outcome.status === "error") {
-      Alert.alert("Photo Upload", outcome.message);
+      AppAlert.alert("Photo Upload", outcome.message);
     }
   };
 
@@ -159,12 +159,7 @@ export default function EditWholesalerProfileScreen() {
       categories: categoriesString,
     });
 
-    if (Platform.OS === "web") {
-      router.back();
-      return;
-    }
-
-    Alert.alert("Profile Updated", "Your shop profile changes have been saved.", [
+    AppAlert.alert("Profile Updated", "Your shop profile changes have been saved.", [
       { text: "OK", onPress: () => router.back() },
     ]);
   };

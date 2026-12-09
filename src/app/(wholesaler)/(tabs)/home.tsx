@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
-  Alert,
   Image,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/format";
 
 /**
@@ -89,7 +89,7 @@ export default function WholesalerHomeScreen() {
                   activeOpacity={0.8}
                   style={styles.notificationButton}
                   onPress={() =>
-                    Alert.alert(
+                    AppAlert.alert(
                       "Notifications",
                       "All caught up! No new notifications.",
                     )
@@ -285,7 +285,7 @@ export default function WholesalerHomeScreen() {
                   activeOpacity={0.8}
                   style={styles.notificationButton}
                   onPress={() =>
-                    Alert.alert(
+                    AppAlert.alert(
                       "Notifications",
                       pendingOrdersCount > 0
                         ? `You have ${pendingOrdersCount} pending order(s) waiting for confirmation.`
@@ -553,7 +553,7 @@ export default function WholesalerHomeScreen() {
                 style={styles.tinyDemoPill}
                 onPress={() => {
                   const created = simulateIncomingOrder();
-                  Alert.alert(
+                  AppAlert.alert(
                     "Order Added",
                     `#${created.id} from ${created.retailerName} added.`,
                   );

@@ -1,7 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
 import {
-  Alert,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -18,6 +16,7 @@ import { useShopPhotoCapture } from "@/hooks/useShopPhotoCapture";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatFileLabel } from "@/utils/mediaPicker";
 
 /**
@@ -43,12 +42,7 @@ export default function WholesalerMoreInfoScreen() {
         params: { businessName: resolvedBusiness },
       });
 
-    if (Platform.OS === "web") {
-      navigateNext();
-      return;
-    }
-
-    Alert.alert(
+    AppAlert.alert(
       "Details Updated",
       "Your updated shop photo has been submitted for review.",
       [{ text: "Continue", onPress: navigateNext }],

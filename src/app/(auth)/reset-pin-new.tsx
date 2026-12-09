@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -17,6 +16,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { resetToRoute } from "@/utils/navigation";
 import { doPinsMatch, isValidPin } from "@/utils/validators";
 
@@ -54,12 +54,7 @@ export default function ResetPinNewScreen() {
     setNewPinError(null);
     setConfirmPinError(null);
 
-    if (Platform.OS === "web") {
-      resetToRoute("/(auth)/login");
-      return;
-    }
-
-    Alert.alert(
+    AppAlert.alert(
       "PIN Ready",
       "Your new PIN has been saved. You can now return to Login.",
       [

@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Modal,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,7 @@ import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/format";
 
 /**
@@ -135,7 +135,7 @@ export default function AdminDisputeDetailsScreen() {
             <Text style={styles.sectionHeading}>Evidence Uploaded</Text>
             <TouchableOpacity
               onPress={() =>
-                Alert.alert(
+                AppAlert.alert(
                   "Evidence Files",
                   dispute.evidenceLabels.join(", "),
                 )

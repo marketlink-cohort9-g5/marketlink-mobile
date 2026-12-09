@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { Provider as ReduxProvider } from "react-redux";
 
+import { AppAlertHost } from "@/components/ui/AppAlertHost";
 import { AuthProvider } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { store } from "@/store";
@@ -51,6 +52,7 @@ export default function RootLayout() {
               }}
             />
           </Stack>
+          <AppAlertHost />
         </ThemeProvider>
       </AuthProvider>
     </ReduxProvider>

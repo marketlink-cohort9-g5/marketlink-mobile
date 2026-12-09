@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Alert, Platform } from "react-native";
 
+import { AppAlert } from "@/utils/appAlert";
 import {
   requestAndOpenCamera,
   requestAndOpenPhotoLibrary,
@@ -47,12 +47,10 @@ export function useShopPhotoCapture(
     if (outcome.status === "unavailable") {
       setCameraUnavailable(true);
       setPhotoError(outcome.message);
-      if (Platform.OS !== "web") {
-        Alert.alert("Camera Unavailable", outcome.message, [
-          { text: "Cancel", style: "cancel" },
-          { text: "Choose Photo", onPress: () => void chooseFromLibrary() },
-        ]);
-      }
+      AppAlert.alert("Camera Unavailable", outcome.message, [
+        { text: "Cancel", style: "cancel" },
+        { text: "Choose Photo", onPress: () => void chooseFromLibrary() },
+      ]);
       return;
     }
 

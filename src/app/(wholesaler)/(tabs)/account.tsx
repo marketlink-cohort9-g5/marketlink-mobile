@@ -1,9 +1,7 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import {
-  Alert,
   Image,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +15,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { resetToRoute } from "@/utils/navigation";
 
 /**
@@ -34,23 +33,15 @@ export default function WholesalerAccountScreen() {
     .map((word) => word[0]?.toUpperCase() || "")
     .join("");
 
-  const handleLogout = async () => {
-    const performLogout = async () => {
-      await signOut();
-      resetToRoute("/(auth)/login");
-    };
-
-    if (Platform.OS === "web") {
-      await performLogout();
-      return;
-    }
-
-    Alert.alert("Log Out", "Are you sure you want to log out of MarketLink?", [
+  const handleLogout = () => {
+    AppAlert.alert("Log Out", "Are you sure you want to log out of MarketLink?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Log Out",
         style: "destructive",
-        onPress: () => void performLogout(),
+        onPress: () => {
+          void signOut().then(() => resetToRoute("/(auth)/login"));
+        },
       },
     ]);
   };
@@ -83,7 +74,7 @@ export default function WholesalerAccountScreen() {
             activeOpacity={0.8}
             style={styles.notificationButton}
             onPress={() =>
-              Alert.alert("Notifications", "No unread wholesaler alerts.")
+              AppAlert.alert("Notifications", "No unread wholesaler alerts.")
             }
           >
             <Ionicons
@@ -236,7 +227,7 @@ export default function WholesalerAccountScreen() {
             onPress={() => {
               const next = !profile.notificationsEnabled;
               updateProfile({ notificationsEnabled: next });
-              Alert.alert(
+              AppAlert.alert(
                 "Notification Preferences",
                 next
                   ? "Order alerts via SMS & WhatsApp enabled."
@@ -294,7 +285,7 @@ export default function WholesalerAccountScreen() {
             activeOpacity={0.8}
             style={[styles.settingRow, styles.settingRowLast]}
             onPress={() =>
-              Alert.alert(
+              AppAlert.alert(
                 "Help & Support",
                 "Call or WhatsApp MarketLink Support at support@marketlink.ng.",
               )
@@ -325,7 +316,7 @@ export default function WholesalerAccountScreen() {
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.logoutButton}
-          onPress={() => void handleLogout()}
+          onPress={handleLogout}
         >
           <Ionicons name="log-out-outline" size={18} color={colors.error} />
           <Text style={styles.logoutText}>Log Out</Text>

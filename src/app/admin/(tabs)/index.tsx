@@ -1,12 +1,13 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { resetToRoute } from "@/utils/navigation";
 
 export default function AdminDashboardScreen() {
@@ -27,12 +28,7 @@ export default function AdminDashboardScreen() {
   };
 
   const handleExitAdmin = () => {
-    if (Platform.OS === "web") {
-      resetToRoute("/(auth)/login");
-      return;
-    }
-
-    Alert.alert("Exit Admin", "Return to the Welcome Back sign-in screen?", [
+    AppAlert.alert("Exit Admin", "Return to the Welcome Back sign-in screen?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Sign Out",
@@ -58,7 +54,7 @@ export default function AdminDashboardScreen() {
               style={styles.notification}
               accessibilityRole="button"
               onPress={() =>
-                Alert.alert(
+                AppAlert.alert(
                   "Notifications",
                   `${pendingCount} wholesaler applications pending review.`,
                 )

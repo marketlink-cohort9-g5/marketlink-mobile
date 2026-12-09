@@ -1,9 +1,7 @@
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
-  Alert,
   Image,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +17,7 @@ import {
   updateCartQuantity,
 } from "@/store/slices/cartSlice";
 import { colors } from "@/theme/colors";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/formatCurrency";
 
 export default function CartScreen() {
@@ -55,7 +54,7 @@ export default function CartScreen() {
     const listing = storeProducts.find((item) => item.id === storeProductId);
 
     if (!listing) {
-      Alert.alert(
+      AppAlert.alert(
         "Product unavailable",
         "We couldn't find the product details. Please try again.",
       );
@@ -74,17 +73,7 @@ export default function CartScreen() {
   };
 
   const handleRemove = (id: string, productName: string) => {
-    if (Platform.OS === "web") {
-      const confirmed = window.confirm(`Remove ${productName} from your cart?`);
-
-      if (confirmed) {
-        dispatch(removeFromCart(id));
-      }
-
-      return;
-    }
-
-    Alert.alert("Remove item", `Remove ${productName} from your cart?`, [
+    AppAlert.alert("Remove item", `Remove ${productName} from your cart?`, [
       { text: "Cancel", style: "cancel" },
       {
         text: "Remove",
@@ -230,13 +219,9 @@ export default function CartScreen() {
 
         <Pressable
           style={styles.checkoutButton}
-          onPress={() => {
-            if (Platform.OS === "web") {
-              window.alert("Coming Soon.");
-            } else {
-              Alert.alert("Coming Soon");
-            }
-          }}
+          onPress={() =>
+            AppAlert.alert("Coming Soon", "Checkout will be available shortly.")
+          }
         >
           <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
         </Pressable>

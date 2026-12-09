@@ -1,6 +1,8 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as ImagePicker from "expo-image-picker";
-import { Alert, Linking, Platform } from "react-native";
+import { Linking, Platform } from "react-native";
+
+import { AppAlert } from "@/utils/appAlert";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 
@@ -178,21 +180,19 @@ function notifyPermissionDenied(
     ? `Please allow access so MarketLink can ${actionText}.`
     : `Permission was denied. Enable ${kind === "camera" ? "Camera" : "Photos"} access in device Settings to ${actionText}.`;
 
-  if (Platform.OS !== "web") {
-    Alert.alert(
-      title,
-      message,
-      canAskAgain
-        ? [{ text: "OK" }]
-        : [
-            { text: "Cancel", style: "cancel" },
-            {
-              text: "Open Settings",
-              onPress: () => void Linking.openSettings(),
-            },
-          ],
-    );
-  }
+  AppAlert.alert(
+    title,
+    message,
+    canAskAgain
+      ? [{ text: "OK" }]
+      : [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Open Settings",
+            onPress: () => void Linking.openSettings(),
+          },
+        ],
+  );
 
   return message;
 }

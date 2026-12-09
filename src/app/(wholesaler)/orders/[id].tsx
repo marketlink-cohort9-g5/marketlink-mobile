@@ -3,7 +3,6 @@ import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Linking,
   Modal,
   Platform,
@@ -24,6 +23,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/format";
 
 const DECLINE_REASONS = [
@@ -107,7 +107,7 @@ export default function WholesalerOrderDetailsScreen() {
     try {
       await Linking.openURL(`tel:${tel}`);
     } catch {
-      Alert.alert("Call Retailer", `Phone: ${order.retailerPhone}`);
+      AppAlert.alert("Call Retailer", `Phone: ${order.retailerPhone}`);
     }
   };
 
@@ -118,7 +118,7 @@ export default function WholesalerOrderDetailsScreen() {
       await Linking.openURL(url);
     } catch {
       await Clipboard.setStringAsync(order.retailerPhone);
-      Alert.alert("WhatsApp", "Retailer phone copied to clipboard.");
+      AppAlert.alert("WhatsApp", "Retailer phone copied to clipboard.");
     }
   };
 
@@ -137,7 +137,7 @@ export default function WholesalerOrderDetailsScreen() {
       await Share.share({ message: receiptText });
     } catch {
       await Clipboard.setStringAsync(receiptText);
-      Alert.alert("Copied", "Order receipt copied to clipboard.");
+      AppAlert.alert("Copied", "Order receipt copied to clipboard.");
     }
   };
 
@@ -153,7 +153,7 @@ export default function WholesalerOrderDetailsScreen() {
       });
     } catch {
       await Clipboard.setStringAsync(receiptText);
-      Alert.alert("Receipt Saved", "Order receipt copied to clipboard.");
+      AppAlert.alert("Receipt Saved", "Order receipt copied to clipboard.");
     }
   };
 

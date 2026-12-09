@@ -1,15 +1,16 @@
-import { Alert, StyleSheet, Text, TouchableOpacity } from "react-native";
+import { StyleSheet, Text, TouchableOpacity } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
 /**
  * Shared outlined Contact Support button used on Wholesaler verification screens.
  */
 export function ContactSupportButton() {
   const handleSupport = () => {
-    Alert.alert(
+    AppAlert.alert(
       "Contact Support",
       "Reach MarketLink Wholesaler Support at support@marketlink.ng.",
     );

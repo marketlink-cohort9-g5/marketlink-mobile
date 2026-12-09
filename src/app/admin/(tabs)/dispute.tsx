@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,7 @@ import { useAdmin, type AdminDisputeStatus } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
 type DisputeFilter = "All" | AdminDisputeStatus;
 
@@ -64,7 +64,7 @@ export default function AdminDisputesScreen() {
           <Pressable
             hitSlop={8}
             onPress={() =>
-              Alert.alert(
+              AppAlert.alert(
                 "Dispute Alerts",
                 `${openCount} open disputes require admin attention.`,
               )

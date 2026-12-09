@@ -1,7 +1,5 @@
 import { router } from "expo-router";
 import {
-  Alert,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -11,6 +9,7 @@ import {
 
 import { useAuth } from "@/context/AuthContext";
 import { colors } from "@/theme/colors";
+import { AppAlert } from "@/utils/appAlert";
 import { resetToRoute } from "@/utils/navigation";
 
 export default function AccountScreen() {
@@ -25,23 +24,15 @@ export default function AccountScreen() {
         .slice(0, 2)
     : "ML";
 
-  const handleLogout = async () => {
-    const performLogout = async () => {
-      await signOut();
-      resetToRoute("/(auth)/login");
-    };
-
-    if (Platform.OS === "web") {
-      await performLogout();
-      return;
-    }
-
-    Alert.alert("Log Out", "Are you sure you want to log out of MarketLink?", [
+  const handleLogout = () => {
+    AppAlert.alert("Log Out", "Are you sure you want to log out of MarketLink?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Log Out",
         style: "destructive",
-        onPress: () => void performLogout(),
+        onPress: () => {
+          void signOut().then(() => resetToRoute("/(auth)/login"));
+        },
       },
     ]);
   };
@@ -123,7 +114,7 @@ export default function AccountScreen() {
         </Pressable>
       </View>
 
-      <Pressable style={styles.logoutButton} onPress={() => void handleLogout()}>
+      <Pressable style={styles.logoutButton} onPress={handleLogout}>
         <Text style={styles.logoutText}>Log Out</Text>
       </Pressable>
 

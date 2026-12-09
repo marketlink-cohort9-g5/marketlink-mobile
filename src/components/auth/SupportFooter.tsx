@@ -1,14 +1,15 @@
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
 import { colors } from "@/theme/colors";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
 /**
  * Shared support prompt footer for verification screens.
  */
 export function SupportFooter() {
   const handleSupport = () => {
-    Alert.alert(
+    AppAlert.alert(
       "Contact Support",
       "Support can be reached at support@marketlink.ng.",
     );

@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -18,6 +17,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/format";
 
 /**
@@ -67,12 +67,7 @@ export default function WholesalerPricesAndStockScreen() {
 
     updateProductsStockAndPrice(updates);
 
-    if (Platform.OS === "web") {
-      router.back();
-      return;
-    }
-
-    Alert.alert(
+    AppAlert.alert(
       "Prices & Stock Saved",
       "Your updated prices and stock levels are now live.",
       [{ text: "Done", onPress: () => router.back() }],

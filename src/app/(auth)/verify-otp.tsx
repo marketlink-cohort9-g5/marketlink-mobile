@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
   Keyboard,
   ScrollView,
   StyleSheet,
@@ -19,6 +18,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
 /**
  * Registration Step 3 screen for entering the 6-digit account verification OTP.
@@ -57,7 +57,7 @@ export default function VerifyOtpScreen() {
     setOtp("");
     setOtpError(null);
     setCountdown(45);
-    Alert.alert(
+    AppAlert.alert(
       "Verification Code Sent",
       `A new 6-digit verification code has been sent to ${destination || "your contact"}.`,
     );

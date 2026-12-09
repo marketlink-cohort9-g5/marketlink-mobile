@@ -1,6 +1,6 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { BackButton } from "@/components/ui/BackButton";
@@ -8,6 +8,7 @@ import { useWholesaler } from "@/context/WholesalerContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
 /**
  * Wholesaler verification record and stall profile overview matching Figma Verification Details.
@@ -162,7 +163,7 @@ export default function WholesalerVerificationDetailsScreen() {
             activeOpacity={0.8}
             style={styles.supportLinkButton}
             onPress={() =>
-              Alert.alert(
+              AppAlert.alert(
                 "MarketLink Support",
                 "Reach Wholesaler Verification Support at support@marketlink.ng.",
               )

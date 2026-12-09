@@ -2,7 +2,6 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -19,6 +18,7 @@ import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/format";
 
 const CATEGORIES = [
@@ -173,7 +173,7 @@ export default function AdminCatalogueScreen() {
                     activeOpacity={0.8}
                     style={styles.viewBtn}
                     onPress={() =>
-                      Alert.alert(
+                      AppAlert.alert(
                         item.name,
                         `SKU: ${item.sku}\nCategory: ${item.category}\nSupplier: ${item.supplier}\nPrice: ${formatCurrency(item.price)}\nMOQ: ${item.moq} ${item.moqUnit}\n\n${item.description}`,
                       )

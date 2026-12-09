@@ -1,7 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import {
-  Alert,
   ScrollView,
   StyleSheet,
   Switch,
@@ -19,6 +18,7 @@ import { useAdmin } from "@/store/AdminContext";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 import { requestAndOpenPhotoLibrary } from "@/utils/mediaPicker";
 
 export default function AddProductScreen() {
@@ -43,7 +43,7 @@ export default function AddProductScreen() {
       setPhotoUri(outcome.file.uri);
       setPhotoLabel(outcome.file.name);
     } else if (outcome.status === "denied" || outcome.status === "error") {
-      Alert.alert("Photo Upload", outcome.message);
+      AppAlert.alert("Photo Upload", outcome.message);
     }
   };
 

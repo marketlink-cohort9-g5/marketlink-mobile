@@ -1,7 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -20,6 +19,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
 /**
  * Reset PIN OTP verification screen matching Figma Reset Check your Phone frame.
@@ -54,7 +54,7 @@ export default function ResetPinOtpScreen() {
     setCountdown(45);
     setOtp("");
     setOtpError(null);
-    Alert.alert(
+    AppAlert.alert(
       "Code Requested",
       "Your new verification code has been requested.",
     );
