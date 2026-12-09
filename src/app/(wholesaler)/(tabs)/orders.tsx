@@ -2,6 +2,7 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import {
+  Alert,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,6 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { BackButton } from "@/components/ui/BackButton";
 import {
   useWholesaler,
   type WholesalerOrderStatus,
@@ -20,22 +22,29 @@ import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
 import { formatCurrency } from "@/utils/format";
 
-type OrderFilter = "All" | WholesalerOrderStatus;
+type OrderFilter = "All" | "Pending" | "Ready" | "Completed" | "Adjusted" | "Declined";
 
 const ORDER_FILTERS: OrderFilter[] = [
   "All",
   "Pending",
-  "Confirmed",
-  "Adjusted",
+  "Ready",
   "Completed",
+  "Adjusted",
   "Declined",
 ];
+
+function getFilterMatchStatus(filter: OrderFilter): WholesalerOrderStatus | null {
+  if (filter === "All") return null;
+  if (filter === "Ready") return "Confirmed";
+  return filter;
+}
 
 /**
  * Wholesaler incoming orders queue matching Figma Orders Retailer.
  */
 export default function WholesalerOrdersTabScreen() {
-  const { orders, confirmOrder, simulateIncomingOrder } = useWholesaler();
+  const { orders, confirmOrder, completeOrder, simulateIncomingOrder } =
+    useWholesaler();
   const [query, setQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<OrderFilter>("All");
 
@@ -43,21 +52,26 @@ export default function WholesalerOrdersTabScreen() {
     const map: Record<OrderFilter, number> = {
       All: orders.length,
       Pending: 0,
-      Confirmed: 0,
-      Adjusted: 0,
+      Ready: 0,
       Completed: 0,
+      Adjusted: 0,
       Declined: 0,
     };
     for (const order of orders) {
-      map[order.status] += 1;
+      if (order.status === "Confirmed") {
+        map.Ready += 1;
+      } else {
+        map[order.status] += 1;
+      }
     }
     return map;
   }, [orders]);
 
   const filteredOrders = useMemo(() => {
     const normalized = query.trim().toLowerCase();
+    const targetStatus = getFilterMatchStatus(selectedFilter);
     return orders.filter((order) => {
-      if (selectedFilter !== "All" && order.status !== selectedFilter) {
+      if (targetStatus && order.status !== targetStatus) {
         return false;
       }
       if (!normalized) return true;
@@ -68,18 +82,30 @@ export default function WholesalerOrdersTabScreen() {
     });
   }, [orders, query, selectedFilter]);
 
+  const handleRefreshOrSimulate = () => {
+    const created = simulateIncomingOrder();
+    Alert.alert(
+      "Orders Refreshed",
+      `New incoming test order ${created.id} from ${created.retailerName} added to your queue.`,
+    );
+  };
+
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
+        <BackButton
+          label="Back"
+          onPress={() => router.replace("/(wholesaler)/(tabs)/home")}
+        />
         <Text style={styles.headerTitle}>Orders</Text>
 
         <TouchableOpacity
           activeOpacity={0.8}
-          style={styles.simulateButton}
-          onPress={() => simulateIncomingOrder()}
+          hitSlop={8}
+          style={styles.refreshButton}
+          onPress={handleRefreshOrSimulate}
         >
-          <Ionicons name="add-circle-outline" size={16} color={colors.primary} />
-          <Text style={styles.simulateText}>Simulate Order</Text>
+          <Ionicons name="refresh-outline" size={20} color={colors.text} />
         </TouchableOpacity>
       </View>
 
@@ -89,16 +115,16 @@ export default function WholesalerOrdersTabScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {/* Search by Order ID or retailer */}
+        {/* Search by order ID or retailer */}
         <View style={styles.searchContainer}>
           <Ionicons
             name="search-outline"
-            size={20}
+            size={18}
             color={colors.textSecondary}
           />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search by Order ID or retailer..."
+            placeholder="Search by order ID or retailer..."
             placeholderTextColor={colors.textLight}
             value={query}
             onChangeText={setQuery}
@@ -137,7 +163,7 @@ export default function WholesalerOrdersTabScreen() {
           <View style={styles.emptyCard}>
             <Text style={styles.emptyTitle}>No orders match this filter</Text>
             <Text style={styles.emptySubtitle}>
-              Tap &quot;Simulate Order&quot; above to generate a test retailer order.
+              Tap the refresh button above to simulate a new incoming order.
             </Text>
           </View>
         ) : (
@@ -150,20 +176,20 @@ export default function WholesalerOrdersTabScreen() {
               const itemsText = order.items
                 .map((item) => `${item.name} (${item.quantity})`)
                 .join(", ");
+              const statusText =
+                order.status === "Confirmed"
+                  ? "Ready for Pickup"
+                  : order.status;
 
               return (
                 <View key={order.id} style={styles.orderCard}>
                   <View style={styles.orderTopRow}>
-                    <View style={styles.orderTitleGroup}>
-                      <Text style={styles.orderId}>{order.id}</Text>
-                      <Text style={styles.retailerName}>
-                        {order.retailerName}
-                      </Text>
-                    </View>
+                    <Text style={styles.orderId}>#{order.id}</Text>
 
                     <View
                       style={[
                         styles.statusBadge,
+                        order.status === "Pending" && styles.badgePending,
                         order.status === "Confirmed" && styles.badgeConfirmed,
                         order.status === "Adjusted" && styles.badgeAdjusted,
                         order.status === "Completed" && styles.badgeCompleted,
@@ -173,6 +199,7 @@ export default function WholesalerOrdersTabScreen() {
                       <Text
                         style={[
                           styles.statusText,
+                          order.status === "Pending" && styles.badgePendingText,
                           order.status === "Confirmed" &&
                             styles.badgeConfirmedText,
                           order.status === "Adjusted" &&
@@ -183,49 +210,72 @@ export default function WholesalerOrdersTabScreen() {
                             styles.badgeDeclinedText,
                         ]}
                       >
-                        {order.status}
+                        {statusText}
                       </Text>
                     </View>
                   </View>
+
+                  <Text style={styles.retailerLine} numberOfLines={1}>
+                    <Text style={styles.retailerName}>
+                      {order.retailerName}
+                    </Text>
+                    <Text style={styles.retailerLocation}>
+                      {" "}
+                      • {order.retailerAddress}
+                    </Text>
+                  </Text>
 
                   <Text style={styles.itemsText} numberOfLines={2}>
                     {itemsText}
                   </Text>
 
-                  <View style={styles.metaRow}>
+                  <View style={styles.cardBottomDivider} />
+
+                  <View style={styles.cardBottomRow}>
                     <Text style={styles.totalAmount}>
                       {formatCurrency(total)}
                     </Text>
-                    <Text style={styles.fulfillmentText}>
-                      {order.fulfillmentType} • {order.updatedLabel}
-                    </Text>
-                  </View>
 
-                  <View style={styles.cardActions}>
-                    <TouchableOpacity
-                      activeOpacity={0.8}
-                      style={styles.detailsButton}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/(wholesaler)/orders/[id]",
-                          params: { id: order.id },
-                        })
-                      }
-                    >
-                      <Text style={styles.detailsButtonText}>View Details</Text>
-                    </TouchableOpacity>
-
-                    {order.status === "Pending" ? (
+                    <View style={styles.cardActions}>
                       <TouchableOpacity
-                        activeOpacity={0.85}
-                        style={styles.confirmButton}
-                        onPress={() => confirmOrder(order.id)}
+                        activeOpacity={0.8}
+                        style={styles.detailsButton}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/(wholesaler)/orders/[id]",
+                            params: { id: order.id },
+                          })
+                        }
                       >
-                        <Text style={styles.confirmButtonText}>
-                          Confirm Order
+                        <Text style={styles.detailsButtonText}>
+                          View{"\n"}Details
                         </Text>
                       </TouchableOpacity>
-                    ) : null}
+
+                      {order.status === "Pending" ? (
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          style={styles.confirmButton}
+                          onPress={() => confirmOrder(order.id)}
+                        >
+                          <Text style={styles.confirmButtonText}>
+                            Confirm{"\n"}Order
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+
+                      {order.status === "Confirmed" ? (
+                        <TouchableOpacity
+                          activeOpacity={0.85}
+                          style={styles.confirmButton}
+                          onPress={() => completeOrder(order.id)}
+                        >
+                          <Text style={styles.confirmButtonText}>
+                            Mark{"\n"}Picked Up
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
                   </View>
                 </View>
               );
@@ -253,23 +303,16 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   headerTitle: {
-    fontSize: typography.fontSize.title,
+    fontSize: typography.fontSize.subtitle,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-  simulateButton: {
-    flexDirection: "row",
+  refreshButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
-    gap: 5,
-    backgroundColor: colors.categorySurface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  simulateText: {
-    fontSize: 13,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.primary,
+    justifyContent: "center",
   },
   scrollView: {
     flex: 1,
@@ -290,22 +333,22 @@ const styles = StyleSheet.create({
     height: 44,
     borderWidth: 1,
     borderColor: colors.borderMuted,
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: spacing.md,
     backgroundColor: colors.white,
   },
   searchInput: {
     flex: 1,
-    fontSize: typography.fontSize.body,
+    fontSize: typography.fontSize.caption,
     color: colors.text,
   },
   filterRow: {
     gap: spacing.sm,
   },
   filterPill: {
-    height: 36,
+    height: 34,
     paddingHorizontal: spacing.md,
-    borderRadius: 18,
+    borderRadius: 17,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.white,
@@ -317,7 +360,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primary,
   },
   filterPillText: {
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.textSecondary,
   },
@@ -352,44 +395,52 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 12,
     padding: spacing.md,
-    gap: spacing.sm,
+    gap: 6,
   },
   orderTopRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start",
+    alignItems: "center",
     gap: spacing.sm,
   },
-  orderTitleGroup: {
-    flex: 1,
-    gap: 2,
-  },
   orderId: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: typography.fontWeight.bold,
     color: colors.primary,
   },
+  retailerLine: {
+    fontSize: 13.5,
+  },
   retailerName: {
-    fontSize: typography.fontSize.body,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
+  retailerLocation: {
+    color: colors.textSecondary,
+    fontWeight: typography.fontWeight.regular,
+  },
   statusBadge: {
-    backgroundColor: colors.categorySurface,
+    backgroundColor: colors.primaryLight,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
   },
   statusText: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
   },
+  badgePending: {
+    backgroundColor: "#fef3c7",
+  },
+  badgePendingText: {
+    color: colors.warning,
+  },
   badgeConfirmed: {
-    backgroundColor: "#e6f6ee",
+    backgroundColor: colors.primaryLight,
   },
   badgeConfirmedText: {
-    color: "#004f35",
+    color: colors.primary,
   },
   badgeAdjusted: {
     backgroundColor: "#fef3c7",
@@ -398,10 +449,10 @@ const styles = StyleSheet.create({
     color: colors.warning,
   },
   badgeCompleted: {
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.primaryLight,
   },
   badgeCompletedText: {
-    color: colors.textSecondary,
+    color: colors.primary,
   },
   badgeDeclined: {
     backgroundColor: colors.warningLight,
@@ -410,55 +461,62 @@ const styles = StyleSheet.create({
     color: colors.error,
   },
   itemsText: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: colors.textSecondary,
-    lineHeight: 19,
+    lineHeight: 18,
   },
-  metaRow: {
+  cardBottomDivider: {
+    height: 1,
+    backgroundColor: "#eef2ef",
+    marginVertical: 4,
+  },
+  cardBottomRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: spacing.sm,
   },
   totalAmount: {
-    fontSize: typography.fontSize.subtitle,
+    fontSize: 18,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-  fulfillmentText: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
   cardActions: {
     flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: 2,
+    gap: spacing.xs,
   },
   detailsButton: {
-    flex: 1,
-    height: 40,
+    minWidth: 74,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.border,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: colors.white,
   },
   detailsButtonText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: typography.fontWeight.semiBold,
-    color: colors.primary,
+    color: colors.text,
+    textAlign: "center",
+    lineHeight: 15,
   },
   confirmButton: {
-    flex: 1,
-    height: 40,
+    minWidth: 80,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
   confirmButtonText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: typography.fontWeight.bold,
     color: colors.white,
+    textAlign: "center",
+    lineHeight: 15,
   },
 });
