@@ -1,204 +1,292 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
+import { router } from "expo-router";
+import { useState } from "react";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { RetailerHeader } from "@/components/retailer/RetailerHeader";
 import { useAuth } from "@/context/AuthContext";
+import { useRetailer } from "@/context/RetailerContext";
 import { colors } from "@/theme/colors";
+import { spacing } from "@/theme/spacing";
+import { typography } from "@/theme/typography";
+import { AppAlert } from "@/utils/appAlert";
 
-export default function ProfileScreen() {
-  // Access the user from the AuthContext
-  const { user } = useAuth();
+/**
+ * Retailer Edit Profile Information screen matching Figma Edit profile frame.
+ */
+export default function EditRetailerProfileScreen() {
+  const { user, token, setSession } = useAuth();
+  const { profile, updateProfile } = useRetailer();
+  const defaultAddress =
+    profile.addresses.find((a) => a.isDefault) ?? profile.addresses[0];
 
-  const initials = user?.name
-    ? user.name
-        .split(" ")
-        .map((part) => part[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "ML";
+  const [shopName, setShopName] = useState(profile.shopName);
+  const [ownerName, setOwnerName] = useState(profile.ownerName);
+  const [phone, setPhone] = useState(profile.phone);
+  const [email, setEmail] = useState(profile.email);
+  const [businessType, setBusinessType] = useState(profile.businessType);
+  const [marketHub, setMarketHub] = useState(profile.marketHub);
+  const [addressLine, setAddressLine] = useState(defaultAddress?.address ?? "");
+  const [landmark, setLandmark] = useState(defaultAddress?.landmark ?? "");
+  const [cacNumber, setCacNumber] = useState(profile.cacNumber);
+  const [stateName, setStateName] = useState(profile.stateName);
+
+  const handleSave = async () => {
+    if (!shopName.trim() || !ownerName.trim() || !phone.trim()) {
+      AppAlert.alert(
+        "Required Fields",
+        "Please fill in your store name, owner name, and phone number.",
+      );
+      return;
+    }
+
+    const updatedAddresses = profile.addresses.map((addr) =>
+      addr.id === defaultAddress?.id
+        ? {
+            ...addr,
+            address: addressLine.trim() || addr.address,
+            landmark: landmark.trim(),
+          }
+        : addr,
+    );
+
+    updateProfile({
+      shopName: shopName.trim(),
+      ownerName: ownerName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      businessType: businessType.trim(),
+      marketHub: marketHub.trim(),
+      cacNumber: cacNumber.trim(),
+      stateName: stateName.trim(),
+      addresses: updatedAddresses,
+    });
+
+    if (user && token) {
+      await setSession(token, {
+        ...user,
+        name: ownerName.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        shopName: shopName.trim(),
+        shopType: businessType.trim(),
+        shopAddress: addressLine.trim(),
+      });
+    }
+
+    AppAlert.alert(
+      "Profile Saved",
+      "Your retailer store profile has been updated.",
+      [{ text: "Done", onPress: () => router.back() }],
+    );
+  };
+
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      <View>
-        <Text style={styles.heading}>My Profile</Text>
-        <Text style={styles.subtitle}>
-          Manage your personal and business information.
-        </Text>
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+      <RetailerHeader showBack title="Edit Profile Information" />
 
-      <View style={styles.profileCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{initials}</Text>
-        </View>
-        <Text style={styles.name}>{user?.name ?? "Your Name"}</Text>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView
+          style={styles.scrollView}
+          contentContainerStyle={styles.container}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.headingRow}>
+            <Text style={styles.heading}>Edit Profile Information</Text>
+            <Ionicons name="pencil" size={18} color={colors.text} />
+          </View>
 
-        {/* Display the user's role or a default message */}
-        <Text style={styles.businessName}>
-          {user?.role === "retailer"
-            ? "MarketLink Retailer"
-            : "MarketLink Wholesaler"}
-        </Text>
-        <View style={styles.memberBadge}>
-          <Text style={styles.memberText}>MarketLink Retailer</Text>
-        </View>
-      </View>
+          <View style={styles.formCard}>
+            <View style={styles.field}>
+              <Text style={styles.label}>Store / Shop Name</Text>
+              <TextInput
+                style={styles.input}
+                value={shopName}
+                onChangeText={setShopName}
+                placeholder="Enter shop name"
+              />
+            </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Personal Information</Text>
+            <View style={styles.field}>
+              <Text style={styles.label}>Owner Full Name</Text>
+              <TextInput
+                style={styles.input}
+                value={ownerName}
+                onChangeText={setOwnerName}
+                placeholder="Enter owner name"
+              />
+            </View>
 
-        <View style={styles.infoCard}>
-          <Text style={styles.label}>Full Name</Text>
-          <Text style={styles.value}>{user?.name ?? "Not available"}</Text>
+            <View style={styles.field}>
+              <Text style={styles.label}>Phone Number</Text>
+              <TextInput
+                style={styles.input}
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                placeholder="Enter phone number"
+              />
+            </View>
 
-          <View style={styles.divider} />
+            <View style={styles.field}>
+              <Text style={styles.label}>E-Mail Address</Text>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                placeholder="Enter email address"
+              />
+            </View>
 
-          <Text style={styles.label}>Phone Number</Text>
-          <Text style={styles.value}>{user?.phone ?? "Not available"}</Text>
+            <View style={styles.field}>
+              <Text style={styles.label}>Business Type</Text>
+              <TextInput
+                style={styles.input}
+                value={businessType}
+                onChangeText={setBusinessType}
+                placeholder="Provision Store, Supermarket, Kiosk"
+              />
+            </View>
 
-          <View style={styles.divider} />
+            <View style={styles.field}>
+              <Text style={styles.label}>Primary Market Hub</Text>
+              <TextInput
+                style={styles.input}
+                value={marketHub}
+                onChangeText={setMarketHub}
+                placeholder="Jakande Market Hub"
+              />
+            </View>
 
-          <Text style={styles.label}>Email Address</Text>
-          <Text style={styles.value}>{user?.email ?? "Not provided"}</Text>
-        </View>
-      </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>Shop / Delivery Address</Text>
+              <TextInput
+                style={styles.input}
+                value={addressLine}
+                onChangeText={setAddressLine}
+                placeholder="Enter delivery address"
+              />
+            </View>
 
-      {/* Business Information Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Business Information</Text>
+            <View style={styles.field}>
+              <Text style={styles.label}>Nearest Landmark</Text>
+              <TextInput
+                style={styles.input}
+                value={landmark}
+                onChangeText={setLandmark}
+                placeholder="Enter landmark"
+              />
+            </View>
 
-        <View style={styles.infoCard}>
-          <Text style={styles.label}>Business Name</Text>
-          <Text style={styles.value}>{user?.shopName ?? "Not set up yet"}</Text>
+            <View style={styles.field}>
+              <Text style={styles.label}>RC / CAC Number (Optional)</Text>
+              <TextInput
+                style={styles.input}
+                value={cacNumber}
+                onChangeText={setCacNumber}
+                placeholder="RC-000000"
+              />
+            </View>
 
-          <View style={styles.divider} />
+            <View style={styles.field}>
+              <Text style={styles.label}>State</Text>
+              <TextInput
+                style={styles.input}
+                value={stateName}
+                onChangeText={setStateName}
+                placeholder="Lagos"
+              />
+            </View>
+          </View>
 
-          <Text style={styles.label}>Business Type</Text>
-          <Text style={styles.value}>{user?.shopType ?? "Not set up yet"}</Text>
-
-          <View style={styles.divider} />
-
-          <Text style={styles.label}>Business Address</Text>
-          <Text style={styles.value}>
-            {user?.shopAddress ?? "Not set up yet"}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>MarketLink Member</Text>
-        <Text style={styles.brand}>MarketLink</Text>
-      </View>
-    </ScrollView>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.saveBtn}
+            onPress={() => void handleSave()}
+          >
+            <Ionicons name="checkmark-circle" size={18} color={colors.white} />
+            <Text style={styles.saveBtnText}>Save & Continue</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: colors.surfaceMuted },
+  flex: { flex: 1 },
+  scrollView: { flex: 1 },
   container: {
-    flex: 1,
-    backgroundColor: colors.background,
+    width: "100%",
+    maxWidth: 520,
+    alignSelf: "center",
+    padding: spacing.lg,
+    gap: spacing.md,
+    paddingBottom: spacing.xxl,
   },
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-    gap: 22,
+  headingRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   heading: {
-    fontSize: 28,
-    fontWeight: "700",
+    fontSize: 20,
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-  subtitle: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginTop: 6,
-  },
-  profileCard: {
+  formCard: {
     backgroundColor: colors.white,
     borderRadius: 16,
-    padding: 24,
-    alignItems: "center",
     borderWidth: 1,
     borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
-  avatar: {
-    width: 85,
-    height: 85,
-    borderRadius: 43,
-    backgroundColor: colors.primary,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  avatarText: {
-    fontSize: 28,
-    fontWeight: "700",
-    color: colors.white,
-  },
-  name: {
-    fontSize: 21,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  businessName: {
-    fontSize: 14,
-    color: colors.textSecondary,
-    marginTop: 5,
-  },
-  memberBadge: {
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
-    marginTop: 12,
-  },
-  memberText: {
-    color: colors.primary,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  section: {
-    gap: 12,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.text,
-  },
-  infoCard: {
-    backgroundColor: colors.white,
-    borderRadius: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  field: { gap: 5 },
   label: {
     fontSize: 12,
+    fontWeight: typography.fontWeight.semiBold,
     color: colors.textSecondary,
-    marginBottom: 5,
   },
-  value: {
-    fontSize: 15,
-    fontWeight: "600",
+  input: {
+    height: 44,
+    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingHorizontal: spacing.md,
+    fontSize: 14,
     color: colors.text,
   },
-  divider: {
-    height: 1,
-    backgroundColor: colors.border,
-    marginVertical: 14,
-  },
-  footer: {
+  saveBtn: {
+    backgroundColor: colors.accent,
+    borderRadius: 12,
+    minHeight: 50,
+    flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    marginTop: 5,
+    justifyContent: "center",
+    gap: 8,
   },
-  footerText: {
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  brand: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.primary,
+  saveBtnText: {
+    fontSize: 15,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.white,
   },
 });
