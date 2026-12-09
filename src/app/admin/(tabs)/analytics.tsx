@@ -1,10 +1,17 @@
 import { Ionicons } from "@react-native-vector-icons/ionicons/static";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View, type DimensionValue } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+
+const TOP_CATEGORIES: [string, DimensionValue][] = [
+  ["Grains & Staples", "38%"],
+  ["Cooking Oils", "26%"],
+  ["Indomie & Pasta", "21%"],
+  ["Dairy", "15%"],
+];
 
 export default function AdminAnalyticsScreen() {
   return (
@@ -29,7 +36,7 @@ export default function AdminAnalyticsScreen() {
         </View>
         <View style={styles.activityCard}>
           <View style={styles.cardHeader}><Text style={styles.cardTitle}>Top Categories</Text><Ionicons name="ellipsis-horizontal" size={20} /></View>
-          {[["Grains & Staples", "38%"], ["Cooking Oils", "26%"], ["Indomie & Pasta", "21%"], ["Dairy", "15%"]].map(([name, percent]) => (
+          {TOP_CATEGORIES.map(([name, percent]) => (
             <View style={styles.categoryRow} key={name}><Text style={styles.categoryName}>{name}</Text><View style={styles.progressTrack}><View style={[styles.progress, { width: percent }]} /></View><Text style={styles.percent}>{percent}</Text></View>
           ))}
         </View>

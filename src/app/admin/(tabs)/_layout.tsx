@@ -42,7 +42,7 @@ export default function AdminTabsLayout() {
       <Tabs.Screen name="index" options={{ title: "Dashboard", tabBarIcon: tabIcon("home", "home-outline") }} />
       <Tabs.Screen name="business" options={{ title: "Business", tabBarIcon: tabIcon("briefcase", "briefcase-outline") }} />
       <Tabs.Screen name="catalogue" options={{ title: "Catalogue", tabBarIcon: tabIcon("grid", "grid-outline") }} />
-      <Tabs.Screen name="dispute" options={{ title: "Disputes", tabBarIcon: tabIcon("chatbubbles", "chatbubbles-outline") }} />
+      <Tabs.Screen name="dispute" options={{ title: "Dispute", tabBarIcon: tabIcon("chatbubbles", "chatbubbles-outline") }} />
       <Tabs.Screen name="analytics" options={{ title: "Analytics", tabBarIcon: tabIcon("stats-chart", "stats-chart-outline") }} />
     </Tabs>
   );
