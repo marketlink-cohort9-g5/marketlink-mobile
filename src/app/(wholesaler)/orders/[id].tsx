@@ -387,10 +387,10 @@ export default function WholesalerOrderDetailsScreen() {
             style={styles.infoBannerIcon}
           />
           <Text style={styles.infoBannerText}>
-            {order.status === "Confirmed"
-              ? `Pickup at your shop (${profile.stallAddress}). Payment is settled offline directly with the retailer.`
-              : order.status === "Completed"
-                ? `Fulfilled at ${profile.stallAddress} • Offline settlement complete.`
+            {order.status === "Completed"
+              ? `Fulfilled at ${profile.stallAddress} • Offline settlement complete.`
+              : order.fulfillmentType === "Pickup"
+                ? `Pickup at your shop (${profile.stallAddress}). Payment is settled offline directly with the retailer.`
                 : `${order.fulfillmentType}: ${order.fulfillmentNote}`}
           </Text>
         </View>
@@ -425,6 +425,8 @@ export default function WholesalerOrderDetailsScreen() {
                     title="Decline"
                     variant="secondary"
                     size="sm"
+                    style={styles.declineButton}
+                    textStyle={styles.declineButtonText}
                     onPress={() => setDeclineModalOpen(true)}
                   />
                 </View>
@@ -1006,6 +1008,13 @@ const styles = StyleSheet.create({
   },
   flexButton: {
     flex: 1,
+  },
+  declineButton: {
+    borderColor: "#fca5a5",
+    backgroundColor: colors.white,
+  },
+  declineButtonText: {
+    color: colors.error,
   },
   modalBackdrop: {
     flex: 1,
