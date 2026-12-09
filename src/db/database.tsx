@@ -1,4 +1,4 @@
-import { openDatabaseAsync, type SQLiteDatabase } from "expo-sqlite";
+import type { SQLiteDatabase } from "expo-sqlite";
 import {
   createContext,
   useContext,
@@ -43,6 +43,7 @@ async function openAndInitializeDatabase(): Promise<SQLiteDatabase | null> {
   let db: SQLiteDatabase | null = null;
 
   try {
+    const { openDatabaseAsync } = await import("expo-sqlite");
     db = await openDatabaseAsync(DATABASE_NAME);
     await initializeDatabase(db);
     return db;
@@ -59,6 +60,16 @@ async function openAndInitializeDatabase(): Promise<SQLiteDatabase | null> {
     ) {
       console.warn(
         "SQLite OPFS lock is held by another tab/worker; falling back to in-memory mock catalogue on web.",
+      );
+      return null;
+    }
+    // Native client without ExpoSQLite linked (e.g. older dev-client/APK) falls back cleanly.
+    if (
+      message.includes("Cannot find native module") ||
+      message.includes("ExpoSQLite")
+    ) {
+      console.warn(
+        "ExpoSQLite native module is unavailable in this runtime; falling back to in-memory mock catalogue.",
       );
       return null;
     }
@@ -133,7 +144,7 @@ export const DatabaseProvider = ({ children }: { children: ReactNode }) => {
   );
 };
 
-// Helper hook for accessing the database (null on web if OPFS is locked by another tab).
+// Helper hook for accessing the database (null if unavailable or OPFS is locked).
 export const useDatabase = (): SQLiteDatabase | null => {
   const context = useContext(DatabaseContext);
   if (!context) {
