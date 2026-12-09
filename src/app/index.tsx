@@ -27,7 +27,15 @@ export default function Index() {
   }
 
   if (user.role === "wholesaler") {
-    return <Redirect href="/(wholesaler)/pending-verification" />;
+    return (
+      <Redirect
+        href={
+          user.isVerified
+            ? "/(wholesaler)/(tabs)/home"
+            : "/(wholesaler)/pending-verification"
+        }
+      />
+    );
   }
 
   return <Redirect href="/(auth)/welcome" />;
