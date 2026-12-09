@@ -167,18 +167,6 @@ export default function LoginScreen() {
           </TouchableOpacity>
 
           <View style={styles.bottomSection}>
-            <AppButton title="Log In" onPress={handleLogin} />
-
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>New to MarketLink? </Text>
-              <TouchableOpacity
-                activeOpacity={0.75}
-                onPress={() => router.push("/(auth)/onboarding")}
-              >
-                <Text style={styles.createAccountText}>Create Account</Text>
-              </TouchableOpacity>
-            </View>
-
             <View style={styles.quickAccessRow}>
               <TouchableOpacity
                 activeOpacity={0.8}
@@ -196,6 +184,18 @@ export default function LoginScreen() {
                 <Text style={[styles.quickRoleText, styles.quickAdminText]}>
                   Sign in as Admin
                 </Text>
+              </TouchableOpacity>
+            </View>
+
+            <AppButton title="Log In" onPress={handleLogin} />
+
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>New to MarketLink? </Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => router.push("/(auth)/onboarding")}
+              >
+                <Text style={styles.createAccountText}>Create Account</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   bottomSection: {
     width: "100%",
     marginTop: "auto",
-    paddingTop: spacing.xxl,
+    paddingTop: spacing.lg,
     gap: spacing.lg,
     alignItems: "center",
   },
@@ -288,31 +288,34 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.bold,
   },
   quickAccessRow: {
+    width: "100%",
     flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "center",
-    alignItems: "center",
+    alignItems: "stretch",
     gap: spacing.sm,
-    marginTop: spacing.xs,
   },
   quickRoleButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#bfdbfe",
+    flex: 1,
+    minHeight: 46,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.primary,
     backgroundColor: colors.primaryLight,
+    alignItems: "center",
+    justifyContent: "center",
   },
   quickRoleText: {
-    fontSize: 11,
-    fontWeight: typography.fontWeight.semiBold,
+    fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.bold,
     color: colors.primary,
+    textAlign: "center",
   },
   quickAdminButton: {
-    borderColor: "#fed7aa",
+    borderColor: colors.accent,
     backgroundColor: "#fef3c7",
   },
   quickAdminText: {
-    color: colors.accent,
+    color: "#b45309",
   },
 });

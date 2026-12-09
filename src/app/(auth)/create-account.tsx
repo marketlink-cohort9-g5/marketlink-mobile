@@ -19,6 +19,7 @@ import { FieldError } from "@/components/ui/FieldError";
 import { colors } from "@/theme/colors";
 import { spacing } from "@/theme/spacing";
 import { typography } from "@/theme/typography";
+import { resetToRoute } from "@/utils/navigation";
 import { doPinsMatch, isValidPhone, isValidPin } from "@/utils/validators";
 
 interface CreateAccountErrors {
@@ -286,6 +287,16 @@ export default function CreateAccountScreen() {
             variant="outline"
             onPress={handleCreateAccount}
           />
+
+          <View style={styles.loginFooter}>
+            <Text style={styles.loginFooterText}>Already have an account? </Text>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={() => resetToRoute("/(auth)/login")}
+            >
+              <Text style={styles.loginFooterLink}>Log In</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -408,5 +419,21 @@ const styles = StyleSheet.create({
   termsText: {
     fontSize: typography.fontSize.caption,
     color: colors.textSecondary,
+  },
+  loginFooter: {
+    width: "100%",
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingBottom: spacing.sm,
+  },
+  loginFooterText: {
+    fontSize: typography.fontSize.body,
+    color: colors.text,
+  },
+  loginFooterLink: {
+    fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary,
   },
 });
