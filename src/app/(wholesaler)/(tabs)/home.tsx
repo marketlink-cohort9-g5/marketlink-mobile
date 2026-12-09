@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useMemo } from "react";
 import {
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -19,7 +20,7 @@ import { typography } from "@/theme/typography";
 import { formatCurrency } from "@/utils/format";
 
 /**
- * Wholesaler home dashboard matching Figma Wholesaler Home & Wholesaler Dashboard.
+ * Wholesaler dashboard home screen matching Figma Wholesaler Dashboard.
  */
 export default function WholesalerHomeScreen() {
   const { profile, verificationStatus, products, orders, simulateIncomingOrder } =
@@ -35,23 +36,8 @@ export default function WholesalerHomeScreen() {
     [orders],
   );
 
-  const totalRevenue = useMemo(
-    () =>
-      orders
-        .filter((order) => order.status !== "Declined")
-        .reduce(
-          (sum, order) =>
-            sum +
-            order.items.reduce(
-              (itemSum, line) => itemSum + line.quantity * line.unitPrice,
-              0,
-            ),
-          0,
-        ),
-    [orders],
-  );
-
   const recentOrders = orders.slice(0, 3);
+  const firstName = profile.businessName.replace(/\s+Stores?$/i, "");
 
   const handleSimulateOrder = () => {
     const created = simulateIncomingOrder();
@@ -63,48 +49,49 @@ export default function WholesalerHomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.topHeader}>
-        <View style={styles.headerBrand}>
-          <Text style={styles.brandBadge}>MarketLink Wholesaler</Text>
-        </View>
-
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.notificationButton}
-          onPress={() =>
-            Alert.alert(
-              "Notifications",
-              pendingOrdersCount > 0
-                ? `You have ${pendingOrdersCount} pending order(s) waiting for confirmation.`
-                : "All caught up! No new notifications.",
-            )
-          }
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={20}
-            color={colors.text}
-          />
-          {pendingOrdersCount > 0 ? <View style={styles.notifDot} /> : null}
-        </TouchableOpacity>
-      </View>
-
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        {/* Top MarketLink Logo + Notification */}
+        <View style={styles.topHeader}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.notificationButton}
+            onPress={() =>
+              Alert.alert(
+                "Notifications",
+                pendingOrdersCount > 0
+                  ? `You have ${pendingOrdersCount} pending order(s) waiting for confirmation.`
+                  : "All caught up! No new notifications.",
+              )
+            }
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={19}
+              color={colors.text}
+            />
+            {pendingOrdersCount > 0 ? <View style={styles.notifDot} /> : null}
+          </TouchableOpacity>
+
+          <Image
+            source={require("@/assets/images/marketlink/logo.png")}
+            style={styles.headerLogo}
+            resizeMode="contain"
+          />
+        </View>
+
         {/* Wholesaler Greeting */}
         <View style={styles.greetingSection}>
-          <Text style={styles.greetingTitle}>
-            Welcome, {profile.businessName}
-          </Text>
+          <Text style={styles.greetingTitle}>Welcome {firstName}!</Text>
           <Text style={styles.greetingSubtitle}>
-            {profile.marketArea} • {profile.stallAddress}
+            Let&apos;s get your wholesale business ready to sell.
           </Text>
         </View>
 
-        {/* Verification Status Callout if not yet approved */}
+        {/* Verification Shortcut when not yet approved */}
         {verificationStatus !== "approved" ? (
           <TouchableOpacity
             activeOpacity={0.85}
@@ -123,76 +110,155 @@ export default function WholesalerHomeScreen() {
           </TouchableOpacity>
         ) : null}
 
-        {/* KPI Cards */}
-        <View style={styles.kpiRow}>
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Total Orders</Text>
-            <Text style={styles.kpiValue}>{orders.length}</Text>
-            <Text style={styles.kpiHint}>
-              {pendingOrdersCount} pending review
-            </Text>
+        {/* Getting Started / Verified Hero Card */}
+        <View style={styles.verifiedCard}>
+          <View style={styles.gettingStartedPill}>
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={14}
+              color={colors.white}
+            />
+            <Text style={styles.gettingStartedText}>Getting Started</Text>
           </View>
 
-          <View style={styles.kpiCard}>
-            <Text style={styles.kpiLabel}>Order Volume</Text>
-            <Text style={styles.kpiValue}>{formatCurrency(totalRevenue)}</Text>
-            <Text style={styles.kpiHint}>
-              {publishedProducts.length} active SKUs
-            </Text>
+          <Text style={styles.verifiedTitle}>Your Business is Verified!</Text>
+          <Text style={styles.verifiedSubtitle}>
+            Add your first products to start selling to retailers.
+          </Text>
+
+          <View style={styles.verifiedCtaWrap}>
+            <AppButton
+              title="Add Your First Product"
+              variant="accent"
+              onPress={() => router.push("/(wholesaler)/add-product")}
+            />
           </View>
         </View>
 
         {/* Quick Actions */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Quick Actions</Text>
-
-          <AppButton
-            title="+ Add Product"
-            variant="accent"
-            onPress={() => router.push("/(wholesaler)/add-product")}
-          />
-
-          <View style={styles.secondaryActionsRow}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Quick Actions</Text>
             <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.secondaryActionButton}
-              onPress={() => router.push("/(wholesaler)/prices-stock")}
+              activeOpacity={0.75}
+              style={styles.seeAllButton}
+              onPress={() => router.push("/(wholesaler)/(tabs)/products")}
             >
-              <Ionicons name="pricetags-outline" size={18} color={colors.primary} />
-              <Text style={styles.secondaryActionText}>Manage Products</Text>
+              <Text style={styles.seeAllLink}>See all</Text>
+              <Ionicons
+                name="chevron-forward"
+                size={15}
+                color={colors.primary}
+              />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.quickTilesRow}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.quickTile}
+              onPress={() => router.push("/(wholesaler)/add-product")}
+            >
+              <Ionicons
+                name="cube-outline"
+                size={26}
+                color={colors.primary}
+              />
+              <Text style={styles.quickTileLabel}>Add{"\n"}Products</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
-              activeOpacity={0.85}
-              style={styles.secondaryActionButton}
+              activeOpacity={0.8}
+              style={styles.quickTile}
+              onPress={() => router.push("/(wholesaler)/prices-stock")}
+            >
+              <Ionicons name="grid-outline" size={26} color={colors.text} />
+              <Text style={styles.quickTileLabel}>Manage{"\n"}Products</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.quickTile}
               onPress={() => router.push("/(wholesaler)/(tabs)/orders")}
             >
-              <Ionicons name="receipt-outline" size={18} color={colors.primary} />
-              <Text style={styles.secondaryActionText}>View Orders</Text>
+              <Ionicons
+                name="receipt-outline"
+                size={26}
+                color={colors.text}
+              />
+              <Text style={styles.quickTileLabel}>View{"\n"}Orders</Text>
             </TouchableOpacity>
           </View>
         </View>
 
-        {/* Recent Orders */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Recent Orders</Text>
-            <TouchableOpacity
-              activeOpacity={0.75}
-              onPress={() => router.push("/(wholesaler)/(tabs)/orders")}
-            >
-              <Text style={styles.seeAllLink}>See all</Text>
-            </TouchableOpacity>
+        {/* Your Products Preview or Empty State */}
+        {publishedProducts.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Ionicons name="cube-outline" size={26} color={colors.text} />
+            <Text style={styles.emptyTitle}>Your Products will appear here</Text>
+            <Text style={styles.emptySubtitle}>
+              You haven&apos;t added any products yet.
+            </Text>
           </View>
-
-          {recentOrders.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No Orders yet</Text>
-              <Text style={styles.emptySubtitle}>
-                Orders from retailers will appear here.
+        ) : (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>
+                Your Products ({publishedProducts.length})
               </Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => router.push("/(wholesaler)/prices-stock")}
+              >
+                <Text style={styles.seeAllLink}>Edit Stock</Text>
+              </TouchableOpacity>
             </View>
-          ) : (
+
+            <View style={styles.compactCard}>
+              {publishedProducts.slice(0, 2).map((item, idx) => (
+                <View
+                  key={item.id}
+                  style={[
+                    styles.productPreviewRow,
+                    idx === 0 && publishedProducts.length > 1 && styles.rowDivider,
+                  ]}
+                >
+                  <View style={styles.productPreviewCopy}>
+                    <Text style={styles.productPreviewName}>{item.name}</Text>
+                    <Text style={styles.productPreviewMeta}>
+                      {item.packLabel} • Stock: {item.stock}
+                    </Text>
+                  </View>
+                  <Text style={styles.productPreviewPrice}>
+                    {formatCurrency(item.price)}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Recent Orders Preview or Empty State */}
+        {recentOrders.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <Ionicons name="receipt-outline" size={26} color={colors.text} />
+            <Text style={styles.emptyTitle}>No Orders yet</Text>
+            <Text style={styles.emptySubtitle}>
+              Orders from retailers will appear here.
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Recent Orders</Text>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={() => router.push("/(wholesaler)/(tabs)/orders")}
+              >
+                <Text style={styles.seeAllLink}>See all</Text>
+              </TouchableOpacity>
+            </View>
+
             <View style={styles.orderList}>
               {recentOrders.map((order) => {
                 const orderTotal = order.items.reduce(
@@ -217,7 +283,7 @@ export default function WholesalerHomeScreen() {
                           {order.retailerName}
                         </Text>
                         <Text style={styles.orderMeta}>
-                          {order.id} • {order.updatedLabel}
+                          #{order.id} • {order.updatedLabel}
                         </Text>
                       </View>
 
@@ -240,7 +306,9 @@ export default function WholesalerHomeScreen() {
                               styles.badgeDeclinedText,
                           ]}
                         >
-                          {order.status}
+                          {order.status === "Confirmed"
+                            ? "Ready for Pickup"
+                            : order.status}
                         </Text>
                       </View>
                     </View>
@@ -260,32 +328,8 @@ export default function WholesalerHomeScreen() {
                 );
               })}
             </View>
-          )}
-        </View>
-
-        {/* Price Confirmation Reminder */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          style={styles.reminderCard}
-          onPress={() => router.push("/(wholesaler)/prices-stock")}
-        >
-          <View style={styles.reminderIcon}>
-            <Ionicons name="time-outline" size={22} color={colors.primary} />
           </View>
-          <View style={styles.reminderCopy}>
-            <Text style={styles.reminderTitle}>
-              Confirm Today&apos;s Prices & Stock
-            </Text>
-            <Text style={styles.reminderSubtitle}>
-              Keep stock levels accurate so retailers see live availability.
-            </Text>
-          </View>
-          <Ionicons
-            name="chevron-forward"
-            size={18}
-            color={colors.textSecondary}
-          />
-        </TouchableOpacity>
+        )}
 
         {/* Testing Helper */}
         <TouchableOpacity
@@ -308,64 +352,51 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  topHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    backgroundColor: colors.white,
-    shadowColor: colors.black,
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  headerBrand: {
-    backgroundColor: colors.categorySurface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: 16,
-  },
-  brandBadge: {
-    fontSize: 13,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
-  },
-  notificationButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.surfaceMuted,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  notifDot: {
-    position: "absolute",
-    top: 9,
-    right: 9,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.accent,
-  },
   scrollView: {
     flex: 1,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
   },
   content: {
     flexGrow: 1,
     width: "100%",
     maxWidth: 440,
     alignSelf: "center",
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
     gap: spacing.lg,
+  },
+  topHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  headerLogo: {
+    width: 124,
+    height: 36,
+  },
+  notificationButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: colors.surfaceMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  notifDot: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.accent,
   },
   greetingSection: {
     gap: 4,
   },
   greetingTitle: {
-    fontSize: typography.fontSize.title,
+    fontSize: 26,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
@@ -396,33 +427,42 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
   },
-  kpiRow: {
-    flexDirection: "row",
-    gap: spacing.md,
-  },
-  kpiCard: {
-    flex: 1,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border,
+  verifiedCard: {
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1.5,
+    borderColor: "#93c5fd",
     borderRadius: 12,
-    padding: spacing.md,
-    gap: 4,
+    padding: spacing.lg,
+    gap: spacing.xs,
   },
-  kpiLabel: {
+  gettingStartedPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 5,
+    backgroundColor: colors.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    marginBottom: 4,
+  },
+  gettingStartedText: {
     fontSize: 12,
-    color: colors.textSecondary,
-    fontWeight: typography.fontWeight.medium,
-  },
-  kpiValue: {
-    fontSize: typography.fontSize.subtitle,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
-  },
-  kpiHint: {
-    fontSize: 12,
-    color: colors.primary,
     fontWeight: typography.fontWeight.semiBold,
+    color: colors.white,
+  },
+  verifiedTitle: {
+    fontSize: 18,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.primary,
+  },
+  verifiedSubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    lineHeight: 19,
+  },
+  verifiedCtaWrap: {
+    marginTop: spacing.sm,
   },
   section: {
     gap: spacing.md,
@@ -433,53 +473,96 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   sectionTitle: {
-    fontSize: typography.fontSize.subtitle,
+    fontSize: 17,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
+  },
+  seeAllButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
   },
   seeAllLink: {
     fontSize: typography.fontSize.caption,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
   },
-  secondaryActionsRow: {
+  quickTilesRow: {
     flexDirection: "row",
-    gap: spacing.md,
+    justifyContent: "space-between",
+    gap: spacing.sm,
+    paddingVertical: spacing.xs,
   },
-  secondaryActionButton: {
+  quickTile: {
     flex: 1,
-    height: 46,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.white,
-    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.sm,
   },
-  secondaryActionText: {
-    fontSize: 13,
+  quickTileLabel: {
+    fontSize: 12.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
+    textAlign: "center",
+    lineHeight: 17,
   },
   emptyCard: {
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    padding: spacing.lg,
-    gap: spacing.xs,
+    padding: spacing.xl,
+    alignItems: "center",
+    gap: 6,
   },
   emptyTitle: {
     fontSize: typography.fontSize.body,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+    textAlign: "center",
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: "center",
+  },
+  compactCard: {
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  productPreviewRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
+  },
+  rowDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: "#eef2ef",
+  },
+  productPreviewCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  productPreviewName: {
+    fontSize: 13.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
   },
-  emptySubtitle: {
-    fontSize: typography.fontSize.caption,
+  productPreviewMeta: {
+    fontSize: 12,
     color: colors.textSecondary,
+  },
+  productPreviewPrice: {
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
   },
   orderList: {
     gap: spacing.sm,
@@ -512,7 +595,7 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   statusBadge: {
-    backgroundColor: colors.categorySurface,
+    backgroundColor: "#fef3c7",
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -520,19 +603,19 @@ const styles = StyleSheet.create({
   statusBadgeText: {
     fontSize: 12,
     fontWeight: typography.fontWeight.semiBold,
-    color: colors.primary,
+    color: colors.warning,
   },
   badgeConfirmed: {
-    backgroundColor: "#e6f6ee",
+    backgroundColor: colors.primaryLight,
   },
   badgeConfirmedText: {
-    color: "#004f35",
+    color: colors.primary,
   },
   badgeCompleted: {
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.primaryLight,
   },
   badgeCompletedText: {
-    color: colors.textSecondary,
+    color: colors.primary,
   },
   badgeDeclined: {
     backgroundColor: colors.warningLight,
@@ -559,38 +642,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
-  },
-  reminderCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.md,
-    backgroundColor: colors.categorySurface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    padding: spacing.md,
-  },
-  reminderIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.white,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reminderCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  reminderTitle: {
-    fontSize: typography.fontSize.caption,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
-  },
-  reminderSubtitle: {
-    fontSize: 12,
-    color: colors.textSecondary,
-    lineHeight: 18,
   },
   simulateOrderButton: {
     flexDirection: "row",
