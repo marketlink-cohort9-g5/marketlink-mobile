@@ -19,9 +19,9 @@ import { typography } from "@/theme/typography";
 import { formatCurrency } from "@/utils/format";
 
 const ADJUSTMENT_REASONS = [
-  "Low stock available",
-  "Partial pack remaining",
-  "Batch allocation limit",
+  "Partial stock available",
+  "Out of stock",
+  "Damaged stock",
 ] as const;
 
 /**
@@ -33,7 +33,12 @@ export default function AdjustOrderQuantitiesScreen() {
   const order = orders.find((item) => item.id === id) ?? orders[0];
 
   const [items, setItems] = useState(() =>
-    order ? order.items.map((item) => ({ ...item })) : [],
+    order
+      ? order.items.map((item) => ({
+          ...item,
+          originalQuantity: item.originalQuantity ?? item.quantity,
+        }))
+      : [],
   );
   const [selectedReason, setSelectedReason] = useState<string>(
     ADJUSTMENT_REASONS[0],
@@ -50,8 +55,8 @@ export default function AdjustOrderQuantitiesScreen() {
     );
   }
 
-  const originalTotal = order.items.reduce(
-    (sum, item) => sum + item.quantity * item.unitPrice,
+  const originalTotal = items.reduce(
+    (sum, item) => sum + (item.originalQuantity ?? item.quantity) * item.unitPrice,
     0,
   );
   const adjustedTotal = items.reduce(
@@ -83,9 +88,11 @@ export default function AdjustOrderQuantitiesScreen() {
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
       <View style={styles.topBar}>
-        <BackButton label="Cancel" />
+        <BackButton label="Back" />
         <Text style={styles.topBarTitle}>Adjust Quantities</Text>
-        <View style={styles.topBarSpacer} />
+        <View style={styles.orderIdPill}>
+          <Text style={styles.orderIdPillText}>Order #{order.id}</Text>
+        </View>
       </View>
 
       <ScrollView
@@ -93,57 +100,105 @@ export default function AdjustOrderQuantitiesScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.subtitle}>
-          Update available quantities for {order.retailerName} ({order.id}).
-        </Text>
+        {/* Buyer summary bar */}
+        <View style={styles.buyerBar}>
+          <Text style={styles.buyerText}>
+            Buyer: <Text style={styles.buyerBold}>{order.retailerName}</Text>
+          </Text>
+          <Text style={styles.itemsCountText}>{items.length} items</Text>
+        </View>
 
-        {/* Order Items with Stepper Controls */}
-        <View style={styles.card}>
-          <Text style={styles.cardHeading}>Order Items</Text>
+        {/* Blue Info Callout */}
+        <View style={styles.infoBanner}>
+          <Ionicons
+            name="information-circle-outline"
+            size={18}
+            color={colors.primary}
+            style={styles.infoIcon}
+          />
+          <Text style={styles.infoText}>
+            Adjust quantities if any item is out of stock. The retailer will be
+            notified of the updated total.
+          </Text>
+        </View>
 
-          {items.map((item) => (
-            <View key={item.id} style={styles.itemBlock}>
-              <View style={styles.itemHeader}>
+        {/* Individual Item Cards */}
+        {items.map((item) => {
+          const origQty = item.originalQuantity ?? item.quantity;
+          const isAdjusted = item.quantity !== origQty;
+          return (
+            <View key={item.id} style={styles.card}>
+              <View style={styles.itemTopRow}>
                 <View style={styles.itemCopy}>
                   <Text style={styles.itemName}>{item.name}</Text>
                   <Text style={styles.itemMeta}>
-                    {item.packLabel} • {formatCurrency(item.unitPrice)} / unit
+                    Unit price: {formatCurrency(item.unitPrice)} /{" "}
+                    {item.packLabel}
                   </Text>
                 </View>
 
-                <Text style={styles.subtotalText}>
-                  Subtotal: {formatCurrency(item.quantity * item.unitPrice)}
-                </Text>
+                <View
+                  style={[
+                    styles.statusTag,
+                    isAdjusted ? styles.tagAdjusted : styles.tagFull,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.statusTagText,
+                      isAdjusted ? styles.tagAdjustedText : styles.tagFullText,
+                    ]}
+                  >
+                    {isAdjusted ? "Adjusted" : "Full stock"}
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.stepperRow}>
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  style={styles.stepperButton}
-                  onPress={() => changeQty(item.id, -1)}
-                >
-                  <Ionicons name="remove" size={18} color={colors.text} />
-                </TouchableOpacity>
+              <View style={styles.itemDivider} />
 
-                <Text style={styles.qtyValue}>{item.quantity}</Text>
+              <View style={styles.itemBottomRow}>
+                <View style={styles.itemStatsCol}>
+                  <Text style={styles.requestedText}>
+                    Requested: {origQty}
+                  </Text>
+                  <Text style={styles.subtotalLabel}>
+                    Subtotal:{" "}
+                    <Text style={styles.subtotalBold}>
+                      {formatCurrency(item.quantity * item.unitPrice)}
+                    </Text>
+                  </Text>
+                </View>
 
-                <TouchableOpacity
-                  activeOpacity={0.75}
-                  style={styles.stepperButton}
-                  onPress={() => changeQty(item.id, 1)}
-                >
-                  <Ionicons name="add" size={18} color={colors.text} />
-                </TouchableOpacity>
+                <View style={styles.stepperBox}>
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    style={styles.stepperButton}
+                    onPress={() => changeQty(item.id, -1)}
+                  >
+                    <Ionicons name="remove" size={16} color={colors.text} />
+                  </TouchableOpacity>
+
+                  <Text style={styles.qtyValue}>{item.quantity}</Text>
+
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    style={styles.stepperButton}
+                    onPress={() => changeQty(item.id, 1)}
+                  >
+                    <Ionicons name="add" size={16} color={colors.text} />
+                  </TouchableOpacity>
+                </View>
               </View>
             </View>
-          ))}
-        </View>
+          );
+        })}
 
         {/* Reason for Adjustment */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>
-            Reason for Adjustment (Optional)
-          </Text>
+          <View style={styles.reasonHeaderRow}>
+            <Text style={styles.cardHeading}>Reason for Adjustment</Text>
+            <Text style={styles.optionalLabel}>Optional</Text>
+          </View>
           <View style={styles.chipsRow}>
             {ADJUSTMENT_REASONS.map((reason) => {
               const selected = selectedReason === reason;
@@ -167,7 +222,6 @@ export default function AdjustOrderQuantitiesScreen() {
 
         {/* Updated Order Summary Card */}
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>Updated Order Summary</Text>
           <View style={styles.summaryRow}>
             <Text style={styles.summaryLabel}>Original Total</Text>
             <Text style={styles.summaryOld}>
@@ -223,14 +277,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
+    gap: spacing.sm,
   },
   topBarTitle: {
-    fontSize: typography.fontSize.subtitle,
-    fontWeight: typography.fontWeight.semiBold,
+    fontSize: 16,
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-  topBarSpacer: {
-    width: 60,
+  orderIdPill: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  orderIdPillText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
   },
   scrollView: {
     flex: 1,
@@ -242,39 +305,64 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: "center",
     padding: spacing.lg,
-    gap: spacing.lg,
+    gap: spacing.md,
   },
-  subtitle: {
-    fontSize: typography.fontSize.caption,
+  buyerBar: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  buyerText: {
+    fontSize: 13,
     color: colors.textSecondary,
+  },
+  buyerBold: {
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.text,
+  },
+  itemsCountText: {
+    fontSize: 12.5,
+    color: colors.textSecondary,
+  },
+  infoBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    borderRadius: 12,
+    padding: spacing.md,
+  },
+  infoIcon: {
+    marginTop: 1,
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 12.5,
+    color: colors.primary,
+    lineHeight: 18,
   },
   card: {
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  cardHeading: {
-    fontSize: typography.fontSize.body,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
-  },
-  itemBlock: {
+    padding: spacing.md,
     gap: spacing.sm,
-    paddingBottom: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.surfaceMuted,
   },
-  itemHeader: {
-    gap: 4,
+  itemTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: spacing.sm,
   },
   itemCopy: {
+    flex: 1,
     gap: 2,
   },
   itemName: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 14.5,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
@@ -282,32 +370,91 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textSecondary,
   },
-  subtotalText: {
-    fontSize: 13,
-    fontWeight: typography.fontWeight.semiBold,
-    color: colors.primary,
+  statusTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
-  stepperRow: {
+  tagFull: {
+    backgroundColor: "#d1fae5",
+  },
+  tagAdjusted: {
+    backgroundColor: "#fef3c7",
+  },
+  statusTagText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
+  },
+  tagFullText: {
+    color: "#004f35",
+  },
+  tagAdjustedText: {
+    color: colors.warning,
+  },
+  itemDivider: {
+    height: 1,
+    backgroundColor: "#eef2ef",
+  },
+  itemBottomRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  itemStatsCol: {
+    gap: 2,
+  },
+  requestedText: {
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  subtotalLabel: {
+    fontSize: 12.5,
+    color: colors.textSecondary,
+  },
+  subtotalBold: {
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  stepperBox: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.md,
-  },
-  stepperButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
+    borderRadius: 8,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 4,
+    paddingVertical: 3,
+    gap: spacing.xs,
+  },
+  stepperButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 6,
     backgroundColor: colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
   },
   qtyValue: {
-    minWidth: 32,
+    minWidth: 26,
     textAlign: "center",
-    fontSize: typography.fontSize.body,
+    fontSize: 14,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
+  },
+  reasonHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  cardHeading: {
+    fontSize: 13.5,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  optionalLabel: {
+    fontSize: 11.5,
+    color: colors.textSecondary,
   },
   chipsRow: {
     flexDirection: "row",
@@ -315,24 +462,24 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    borderRadius: 18,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.white,
   },
   chipActive: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primaryLight,
     borderColor: colors.primary,
   },
   chipText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.textSecondary,
   },
   chipTextActive: {
-    color: colors.white,
+    color: colors.primary,
   },
   summaryRow: {
     flexDirection: "row",
@@ -340,23 +487,23 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   summaryLabel: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 13,
     color: colors.textSecondary,
   },
   summaryOld: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 13,
     color: colors.textSecondary,
     textDecorationLine: "line-through",
   },
   summaryLabelBold: {
-    fontSize: typography.fontSize.body,
+    fontSize: 15,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
   summaryNew: {
-    fontSize: typography.fontSize.subtitle,
+    fontSize: 19,
     fontWeight: typography.fontWeight.bold,
-    color: colors.primary,
+    color: colors.text,
   },
   actions: {
     gap: spacing.sm,
