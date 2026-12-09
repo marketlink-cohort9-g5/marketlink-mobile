@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppButton } from "@/components/ui/AppButton";
@@ -61,15 +61,13 @@ export default function WholesalerApplicationRejectedScreen() {
           </Text>
         </View>
 
-        <View style={styles.simulateCard}>
-          <Text style={styles.simulateBadge}>TESTING MODE (NO BACKEND)</Text>
-          <AppButton
-            title="Simulate Re-Approval"
-            size="sm"
-            variant="outline"
-            onPress={handleSimulateApprove}
-          />
-        </View>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={styles.tinySimPill}
+          onPress={handleSimulateApprove}
+        >
+          <Text style={styles.tinySimPillText}>Simulate Re-Approval</Text>
+        </TouchableOpacity>
 
         <View style={styles.bottomActions}>
           <AppButton
@@ -146,21 +144,19 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     lineHeight: 22,
   },
-  simulateCard: {
-    width: "100%",
-    backgroundColor: colors.categorySurface,
-    borderWidth: 1,
-    borderColor: colors.primary,
-    borderStyle: "dashed",
+  tinySimPill: {
+    alignSelf: "center",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 12,
-    padding: spacing.md,
-    gap: spacing.sm,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
   },
-  simulateBadge: {
-    fontSize: 12,
-    fontWeight: typography.fontWeight.bold,
+  tinySimPillText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
-    letterSpacing: 0.6,
   },
   bottomActions: {
     width: "100%",
