@@ -1,473 +1,586 @@
+import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import { useMemo } from "react";
 import {
   Image,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 
-import { productImages } from "@/mocks/productImages";
+import { RetailerHeader } from "@/components/retailer/RetailerHeader";
+import { useRetailer } from "@/context/RetailerContext";
 import type { RootState } from "@/store";
 import {
+  addToCart,
+  clearCart,
   removeFromCart,
   updateCartQuantity,
 } from "@/store/slices/cartSlice";
 import { colors } from "@/theme/colors";
+import { spacing } from "@/theme/spacing";
+import { typography } from "@/theme/typography";
+import type { CartItem } from "@/types";
 import { AppAlert } from "@/utils/appAlert";
 import { formatCurrency } from "@/utils/formatCurrency";
 
-export default function CartScreen() {
+/**
+ * Retailer Restock Cart grouped by verified wholesaler matching Figma Retailer's cart.
+ */
+export default function RestockCartScreen() {
   const dispatch = useDispatch();
-
   const cartItems = useSelector((state: RootState) => state.cart.items);
-  const storeProducts = useSelector(
-    (state: RootState) => state.catalogue.storeProducts,
-  );
+  const { wholesalers, products, offers, setCheckoutDraft } = useRetailer();
 
-  const total = useMemo(
+  const groupedSuppliers = useMemo(() => {
+    const groups = new Map<
+      string,
+      {
+        wholesalerId: string;
+        wholesalerName: string;
+        verified: boolean;
+        items: CartItem[];
+        subtotal: number;
+      }
+    >();
+
+    for (const item of cartItems) {
+      const wholesaler = wholesalers.find((w) => w.id === item.wholesalerId);
+      const existing = groups.get(item.wholesalerId) ?? {
+        wholesalerId: item.wholesalerId,
+        wholesalerName: wholesaler?.name ?? "Verified Wholesaler",
+        verified: wholesaler?.verified ?? true,
+        items: [],
+        subtotal: 0,
+      };
+      existing.items.push(item);
+      existing.subtotal += item.unitPrice * item.quantity;
+      groups.set(item.wholesalerId, existing);
+    }
+
+    return Array.from(groups.values());
+  }, [cartItems, wholesalers]);
+
+  const grandTotal = useMemo(
     () =>
-      cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+      cartItems.reduce(
+        (sum, item) => sum + item.unitPrice * item.quantity,
+        0,
+      ),
     [cartItems],
   );
 
-  const getStockStatus = (storeProductId: string) =>
-    storeProducts.find((item) => item.id === storeProductId)?.stock ??
-    "Unknown";
-
-  const getImage = (productName: string) => {
-    const name = productName.toLowerCase();
-
-    if (name.includes("bean")) return productImages.beans;
-    if (name.includes("oil")) return productImages.oil;
-    if (name.includes("garri")) return productImages.garri;
-    if (name.includes("semovita")) return productImages.semovita;
-    if (name.includes("spaghetti")) return productImages.spaghetti;
-
-    return null;
-  };
-
-  const handleProductPress = (storeProductId: string, wholesalerId: string) => {
-    const listing = storeProducts.find((item) => item.id === storeProductId);
-
-    if (!listing) {
-      AppAlert.alert(
-        "Product unavailable",
-        "We couldn't find the product details. Please try again.",
-      );
-      return;
-    }
-
-    router.push({
-      pathname: "/(retailer)/product/[id]",
-      params: {
-        id: listing.productId,
-        source: "cart",
-        listingId: storeProductId,
-        wholesalerId,
-      },
-    });
-  };
-
-  const handleRemove = (id: string, productName: string) => {
-    AppAlert.alert("Remove item", `Remove ${productName} from your cart?`, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: () => dispatch(removeFromCart(id)),
-      },
-    ]);
-  };
-
-  if (cartItems.length === 0) {
-    return (
-      <View style={styles.emptyContainer}>
-        <Text style={styles.emptyIcon}>🛒</Text>
-        <Text style={styles.emptyTitle}>Your cart is empty</Text>
-        <Text style={styles.emptyText}>
-          Browse products and add items to your cart.
-        </Text>
-      </View>
+  const getProductMeta = (item: CartItem) => {
+    const offer = offers.find((o) => o.id === item.storeProductId);
+    const product = products.find(
+      (p) =>
+        p.id === offer?.productId ||
+        p.name.toLowerCase() === item.productName.toLowerCase(),
     );
-  }
+    return {
+      moq: offer?.moq ?? 1,
+      image:
+        product?.image ??
+        require("../../../../assets/images/marketlink/indomie.png"),
+    };
+  };
+
+  const handleLoadSampleCart = () => {
+    const sampleOffers = [
+      offers.find((o) => o.id === "offer-semo-musa"),
+      offers.find((o) => o.id === "offer-oil-musa"),
+      offers.find((o) => o.id === "offer-ind-chinedu"),
+    ].filter((item): item is NonNullable<typeof item> => Boolean(item));
+
+    for (const offer of sampleOffers) {
+      const product = products.find((p) => p.id === offer.productId);
+      if (!product) continue;
+      dispatch(
+        addToCart({
+          id: offer.id,
+          wholesalerId: offer.wholesalerId,
+          storeProductId: offer.id,
+          productName: product.name,
+          packLabel: offer.packLabel,
+          quantity: offer.moq + 2,
+          unitPrice: offer.price,
+        }),
+      );
+    }
+  };
+
+  const handleProceedCheckout = (supplierId?: string) => {
+    setCheckoutDraft({
+      supplierId: supplierId ?? groupedSuppliers[0]?.wholesalerId ?? null,
+    });
+    router.push("/(retailer)/checkout");
+  };
+
+  const handleConfirmRemove = (item: CartItem) => {
+    AppAlert.alert(
+      "Remove Item",
+      `Remove ${item.productName} from your Restock Cart?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: () => dispatch(removeFromCart(item.id)),
+        },
+      ],
+    );
+  };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>My Cart</Text>
-      <Text style={styles.itemCount}>
-        {cartItems.length} {cartItems.length === 1 ? "item" : "items"}
-      </Text>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <RetailerHeader />
 
-      <ScrollView
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {cartItems.map((item) => {
-          const stock = getStockStatus(item.storeProductId);
-          const image = getImage(item.productName);
-
-          return (
-            <View key={item.id} style={styles.card}>
-              {/* CLICKABLE PRODUCT DETAILS */}
-              <Pressable
-                style={styles.productRow}
-                onPress={() =>
-                  handleProductPress(item.storeProductId, item.wholesalerId)
-                }
-                accessibilityRole="button"
-                accessibilityLabel={`View details for ${item.productName}`}
-              >
-                <View style={styles.imageContainer}>
-                  {image ? (
-                    <Image source={image} style={styles.image} />
-                  ) : (
-                    <Text style={styles.imageFallback}>🛒</Text>
-                  )}
-                </View>
-
-                <View style={styles.productInfo}>
-                  <Text style={styles.productName}>{item.productName}</Text>
-                  <Text style={styles.packLabel}>{item.packLabel}</Text>
-
-                  <Text
-                    style={[
-                      styles.stock,
-                      stock === "In Stock"
-                        ? styles.inStock
-                        : stock === "Low Stock"
-                          ? styles.lowStock
-                          : styles.outOfStock,
-                    ]}
-                  >
-                    {stock}
-                  </Text>
-
-                  <Text style={styles.price}>
-                    {formatCurrency(item.unitPrice)}
-                  </Text>
-
-                  <Text style={styles.viewDetails}>View product details →</Text>
-                </View>
-              </Pressable>
-
-              <View style={styles.actionsRow}>
-                <Pressable
-                  onPress={() => handleRemove(item.id, item.productName)}
-                >
-                  <Text style={styles.removeText}>Remove</Text>
-                </Pressable>
-
-                <View style={styles.quantityControl}>
-                  <Pressable
-                    style={styles.quantityButton}
-                    onPress={() =>
-                      dispatch(
-                        updateCartQuantity({
-                          id: item.id,
-                          quantity: item.quantity - 1,
-                        }),
-                      )
-                    }
-                    disabled={item.quantity <= 1}
-                  >
-                    <Text style={styles.quantityButtonText}>−</Text>
-                  </Pressable>
-
-                  <Text style={styles.quantity}>{item.quantity}</Text>
-
-                  <Pressable
-                    style={styles.quantityButton}
-                    onPress={() =>
-                      dispatch(
-                        updateCartQuantity({
-                          id: item.id,
-                          quantity: item.quantity + 1,
-                        }),
-                      )
-                    }
-                  >
-                    <Text style={styles.quantityButtonText}>+</Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <View style={styles.subtotalRow}>
-                <Text style={styles.subtotalLabel}>Subtotal</Text>
-                <Text style={styles.subtotal}>
-                  {formatCurrency(item.unitPrice * item.quantity)}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <View style={styles.totalRow}>
-          <Text style={styles.totalLabel}>Cart Total</Text>
-          <Text style={styles.total}>{formatCurrency(total)}</Text>
+      <View style={styles.titleBar}>
+        <View>
+          <Text style={styles.heading}>Restock Cart</Text>
+          <Text style={styles.subheading}>
+            Grouped by wholesaler for clean checkout
+          </Text>
         </View>
-
-        <Text style={styles.checkoutNote}>
-          Payment will only be requested after your wholesaler confirms your
-          order.
-        </Text>
-
-        <Pressable
-          style={styles.checkoutButton}
-          onPress={() =>
-            AppAlert.alert("Coming Soon", "Checkout will be available shortly.")
-          }
-        >
-          <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
-        </Pressable>
+        {cartItems.length > 0 ? (
+          <TouchableOpacity
+            activeOpacity={0.75}
+            onPress={() =>
+              AppAlert.alert("Clear Cart", "Remove all items from your cart?", [
+                { text: "Cancel", style: "cancel" },
+                {
+                  text: "Clear All",
+                  style: "destructive",
+                  onPress: () => dispatch(clearCart()),
+                },
+              ])
+            }
+          >
+            <Text style={styles.clearLink}>Clear All</Text>
+          </TouchableOpacity>
+        ) : null}
       </View>
-    </View>
+
+      {cartItems.length === 0 ? (
+        <View style={styles.emptyWrap}>
+          <View style={styles.emptyCard}>
+            <Ionicons name="cart-outline" size={38} color={colors.primary} />
+            <Text style={styles.emptyTitle}>Your Restock Cart is empty</Text>
+            <Text style={styles.emptySubtitle}>
+              Compare live wholesale cartons in Discover or Compare to add stock.
+            </Text>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.browseBtn}
+              onPress={() => router.push("/(retailer)/(tabs)/home")}
+            >
+              <Text style={styles.browseBtnText}>Browse Products</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={styles.samplePill}
+              onPress={handleLoadSampleCart}
+            >
+              <Text style={styles.samplePillText}>Load Demo Cart</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={false}
+          >
+            {groupedSuppliers.map((group) => (
+              <View key={group.wholesalerId} style={styles.supplierGroup}>
+                <View style={styles.groupHeader}>
+                  <View style={styles.groupTitleWrap}>
+                    <Ionicons
+                      name="storefront-outline"
+                      size={16}
+                      color={colors.primary}
+                    />
+                    <View>
+                      <Text style={styles.groupName}>
+                        {group.wholesalerName}
+                      </Text>
+                      <Text style={styles.groupVerified}>
+                        {group.verified ? "Verified Wholesaler" : "Wholesaler"}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.subtotalBox}>
+                    <Text style={styles.subtotalLabel}>SUBTOTAL</Text>
+                    <Text style={styles.subtotalValue}>
+                      {formatCurrency(group.subtotal)}
+                    </Text>
+                  </View>
+                </View>
+
+                {group.items.map((item, idx) => {
+                  const meta = getProductMeta(item);
+                  const lineTotal = item.unitPrice * item.quantity;
+
+                  return (
+                    <View
+                      key={item.id}
+                      style={[
+                        styles.itemRow,
+                        idx < group.items.length - 1 && styles.itemBorder,
+                      ]}
+                    >
+                      <View style={styles.thumbBox}>
+                        <Image
+                          source={meta.image}
+                          style={styles.thumbImg}
+                          resizeMode="contain"
+                        />
+                      </View>
+
+                      <View style={styles.itemBody}>
+                        <View style={styles.itemTop}>
+                          <Text style={styles.itemName} numberOfLines={2}>
+                            {item.productName}
+                          </Text>
+                          <TouchableOpacity
+                            hitSlop={8}
+                            onPress={() => handleConfirmRemove(item)}
+                          >
+                            <Ionicons
+                              name="trash-outline"
+                              size={16}
+                              color={colors.textLight}
+                            />
+                          </TouchableOpacity>
+                        </View>
+
+                        <Text style={styles.itemMeta}>
+                          {item.packLabel} • MOQ: {meta.moq}
+                        </Text>
+
+                        <View style={styles.itemBottom}>
+                          <Text style={styles.itemPrice}>
+                            {formatCurrency(lineTotal)}
+                          </Text>
+
+                          <View style={styles.stepper}>
+                            <TouchableOpacity
+                              style={styles.stepBtn}
+                              onPress={() => {
+                                if (item.quantity > meta.moq) {
+                                  dispatch(
+                                    updateCartQuantity({
+                                      id: item.id,
+                                      quantity: item.quantity - 1,
+                                    }),
+                                  );
+                                }
+                              }}
+                            >
+                              <Text style={styles.stepText}>−</Text>
+                            </TouchableOpacity>
+                            <Text style={styles.qtyVal}>{item.quantity}</Text>
+                            <TouchableOpacity
+                              style={styles.stepBtn}
+                              onPress={() =>
+                                dispatch(
+                                  updateCartQuantity({
+                                    id: item.id,
+                                    quantity: item.quantity + 1,
+                                  }),
+                                )
+                              }
+                            >
+                              <Text style={styles.stepText}>+</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            ))}
+          </ScrollView>
+
+          <View style={styles.footer}>
+            <View>
+              <Text style={styles.totalLabel}>TOTAL</Text>
+              <Text style={styles.totalValue}>
+                {formatCurrency(grandTotal)}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={styles.checkoutBtn}
+              onPress={() => handleProceedCheckout()}
+            >
+              <Text style={styles.checkoutText}>Proceed to Checkout →</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  safeArea: {
     flex: 1,
-    backgroundColor: colors.background,
-    paddingTop: 20,
+    backgroundColor: colors.surfaceMuted,
   },
-
+  titleBar: {
+    backgroundColor: colors.white,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
   heading: {
-    fontSize: 24,
-    fontWeight: "800",
+    fontSize: 22,
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
-    paddingHorizontal: 18,
   },
-
-  itemCount: {
-    fontSize: 13,
+  subheading: {
+    fontSize: 12,
     color: colors.textSecondary,
-    paddingHorizontal: 18,
-    marginTop: 5,
-    marginBottom: 14,
+    marginTop: 2,
   },
-
+  clearLink: {
+    fontSize: 12,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.error,
+  },
+  scrollView: {
+    flex: 1,
+  },
   listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 20,
+    padding: spacing.lg,
+    gap: spacing.md,
+    maxWidth: 520,
+    width: "100%",
+    alignSelf: "center",
   },
-
-  card: {
+  supplierGroup: {
     backgroundColor: colors.white,
     borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
     borderWidth: 1,
     borderColor: colors.border,
-  },
-
-  productRow: {
-    flexDirection: "row",
-    gap: 12,
-  },
-
-  imageContainer: {
-    width: 82,
-    height: 82,
-    borderRadius: 10,
-    backgroundColor: colors.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
     overflow: "hidden",
   },
-
-  image: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "contain",
+  groupHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: "#dbeafe",
   },
-
-  imageFallback: {
-    fontSize: 30,
-  },
-
-  productInfo: {
+  groupTitleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
     flex: 1,
   },
-
-  productName: {
-    fontSize: 16,
-    fontWeight: "700",
+  groupName: {
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-
-  packLabel: {
-    fontSize: 13,
-    color: colors.textSecondary,
-    marginTop: 3,
-  },
-
-  stock: {
-    fontSize: 12,
-    fontWeight: "600",
-    marginTop: 5,
-  },
-
-  inStock: {
-    color: colors.primary,
-  },
-
-  lowStock: {
-    color: colors.warning,
-  },
-
-  outOfStock: {
-    color: colors.error,
-  },
-
-  price: {
-    fontSize: 15,
-    fontWeight: "800",
-    color: colors.text,
-    marginTop: 5,
-  },
-
-  viewDetails: {
+  groupVerified: {
     fontSize: 11,
-    fontWeight: "600",
     color: colors.primary,
-    marginTop: 5,
+    fontWeight: typography.fontWeight.semiBold,
   },
-
-  actionsRow: {
+  subtotalBox: {
+    alignItems: "flex-end",
+  },
+  subtotalLabel: {
+    fontSize: 10,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.textSecondary,
+  },
+  subtotalValue: {
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  itemRow: {
+    flexDirection: "row",
+    padding: spacing.md,
+    gap: spacing.md,
+    alignItems: "flex-start",
+  },
+  itemBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  thumbBox: {
+    width: 60,
+    height: 60,
+    borderRadius: 10,
+    backgroundColor: colors.surfaceMuted,
+    padding: 4,
+  },
+  thumbImg: {
+    width: "100%",
+    height: "100%",
+  },
+  itemBody: {
+    flex: 1,
+    gap: 5,
+  },
+  itemTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    gap: spacing.sm,
+  },
+  itemName: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  itemMeta: {
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  itemBottom: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginTop: 14,
+    marginTop: 4,
   },
-
-  removeText: {
-    color: colors.error,
-    fontSize: 13,
-    fontWeight: "600",
+  itemPrice: {
+    fontSize: 15,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
   },
-
-  quantityControl: {
+  stepper: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 14,
-  },
-
-  quantityButton: {
-    width: 30,
-    height: 30,
+    borderWidth: 1,
+    borderColor: colors.border,
     borderRadius: 8,
-    backgroundColor: colors.primaryLight,
+    overflow: "hidden",
+  },
+  stepBtn: {
+    width: 28,
+    height: 28,
     alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.surfaceMuted,
   },
-
-  quantityButtonText: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: colors.primary,
-  },
-
-  quantity: {
+  stepText: {
     fontSize: 15,
-    fontWeight: "700",
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-
-  subtotalRow: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    marginTop: 12,
-    paddingTop: 10,
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-
-  subtotalLabel: {
-    color: colors.textSecondary,
+  qtyVal: {
+    minWidth: 28,
+    textAlign: "center",
     fontSize: 13,
-  },
-
-  subtotal: {
-    fontSize: 14,
-    fontWeight: "700",
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-
   footer: {
     backgroundColor: colors.white,
     borderTopWidth: 1,
     borderTopColor: colors.border,
-    padding: 18,
-  },
-
-  totalRow: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: spacing.md,
   },
-
   totalLabel: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: colors.text,
-  },
-
-  total: {
-    fontSize: 21,
-    fontWeight: "800",
-    color: colors.primary,
-  },
-
-  checkoutNote: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.bold,
     color: colors.textSecondary,
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 8,
   },
-
-  checkoutButton: {
-    backgroundColor: colors.accent,
-    borderRadius: 10,
-    padding: 15,
-    alignItems: "center",
-    marginTop: 14,
-  },
-
-  checkoutButtonText: {
-    color: colors.white,
-    fontSize: 15,
-    fontWeight: "800",
-  },
-
-  emptyContainer: {
-    flex: 1,
-    backgroundColor: colors.background,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 30,
-  },
-
-  emptyIcon: {
-    fontSize: 55,
-    marginBottom: 14,
-  },
-
-  emptyTitle: {
+  totalValue: {
     fontSize: 20,
-    fontWeight: "800",
+    fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
-
-  emptyText: {
+  checkoutBtn: {
+    backgroundColor: colors.accent,
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderRadius: 10,
+  },
+  checkoutText: {
     fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.white,
+  },
+  emptyWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: spacing.xl,
+  },
+  emptyCard: {
+    width: "100%",
+    maxWidth: 380,
+    backgroundColor: colors.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xl,
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  emptySubtitle: {
+    fontSize: 13,
     color: colors.textSecondary,
     textAlign: "center",
-    marginTop: 8,
+    lineHeight: 19,
+  },
+  browseBtn: {
+    width: "100%",
+    backgroundColor: colors.primary,
+    paddingVertical: 12,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  browseBtnText: {
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.white,
+  },
+  samplePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
+  },
+  samplePillText: {
+    fontSize: 12,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
   },
 });
