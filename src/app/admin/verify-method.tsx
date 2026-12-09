@@ -30,7 +30,7 @@ export default function AdminVerifyMethodScreen() {
           </Pressable>
         ))}
 
-        <View style={styles.action}><AppButton title="Continue" onPress={() => router.push({ pathname: "/(admin)/verify-otp", params: { method } })} /></View>
+        <View style={styles.action}><AppButton title="Continue" onPress={() => router.push({ pathname: "/admin/verify-otp", params: { method } })} /></View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -38,12 +38,12 @@ export default function AdminVerifyMethodScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.surfaceMuted },
-  container: { width: "100%", maxWidth: 440, alignSelf: "center", padding: spacing.xl, gap: spacing.lg },
+  container: { flexGrow: 1, width: "100%", maxWidth: 440, alignSelf: "center", padding: spacing.xl, gap: spacing.lg },
   title: { fontSize: 28, fontWeight: typography.fontWeight.bold },
   subtitle: { color: colors.textSecondary },
   option: { minHeight: 78, flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: spacing.md },
   optionSelected: { borderColor: colors.primary, backgroundColor: colors.categorySurface },
   optionTitle: { fontWeight: typography.fontWeight.bold },
   optionText: { color: colors.textSecondary, fontSize: 12 },
-  action: { marginTop: "auto", paddingTop: 280 },
+  action: { marginTop: "auto", paddingTop: spacing.xl },
 });
