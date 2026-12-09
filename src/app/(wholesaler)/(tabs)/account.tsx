@@ -2,10 +2,10 @@ import { Ionicons } from "@react-native-vector-icons/ionicons/static";
 import { router } from "expo-router";
 import {
   Alert,
+  Image,
   Platform,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TouchableOpacity,
   View,
@@ -24,6 +24,7 @@ import { typography } from "@/theme/typography";
 export default function WholesalerAccountScreen() {
   const { signOut } = useAuth();
   const { profile, updateProfile, verificationStatus } = useWholesaler();
+  const isApproved = verificationStatus === "approved";
 
   const initials = profile.businessName
     .trim()
@@ -55,21 +56,42 @@ export default function WholesalerAccountScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      {/* Top Bar: MarketLink Logo + Verified Badge + Notification Bell */}
       <View style={styles.topBar}>
-        <Text style={styles.topBarTitle}>Account</Text>
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={styles.notificationButton}
-          onPress={() =>
-            Alert.alert("Notifications", "No unread wholesaler alerts.")
-          }
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={20}
-            color={colors.text}
-          />
-        </TouchableOpacity>
+        <Image
+          source={require("@/assets/images/marketlink/logo.png")}
+          style={styles.headerLogo}
+          resizeMode="contain"
+        />
+
+        <View style={styles.topBarRight}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.verifiedBadgeTop}
+            onPress={() => router.push("/(wholesaler)/verification-details")}
+          >
+            <Ionicons name="checkmark-circle" size={12} color="#004f35" />
+            <Text style={styles.verifiedBadgeTopText}>
+              {isApproved
+                ? "Verified Wholesaler"
+                : verificationStatus.toUpperCase()}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.notificationButton}
+            onPress={() =>
+              Alert.alert("Notifications", "No unread wholesaler alerts.")
+            }
+          >
+            <Ionicons
+              name="notifications-outline"
+              size={18}
+              color={colors.text}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -77,18 +99,56 @@ export default function WholesalerAccountScreen() {
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
+        <View style={styles.pageTitleRow}>
+          <Text style={styles.pageTitle}>Account</Text>
+          <Text style={styles.wholesalerIdLabel}>
+            Wholesaler ID: {profile.wholesalerId}
+          </Text>
+        </View>
+
         {/* 1. Stall Profile Header Card */}
         <View style={styles.card}>
           <View style={styles.profileRow}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials || "ML"}</Text>
+            <View style={styles.avatarWrap}>
+              {profile.avatarUri ? (
+                <Image
+                  source={{ uri: profile.avatarUri }}
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials || "ML"}</Text>
+                </View>
+              )}
+              <View style={styles.avatarVerifyDot}>
+                <Ionicons name="checkmark" size={10} color={colors.white} />
+              </View>
             </View>
+
             <View style={styles.profileInfo}>
               <Text style={styles.businessName}>{profile.businessName}</Text>
               <Text style={styles.ownerName}>{profile.ownerName}</Text>
+            </View>
+          </View>
+
+          <View style={styles.contactMetaList}>
+            <View style={styles.contactMetaRow}>
+              <Ionicons
+                name="location-outline"
+                size={14}
+                color={colors.textSecondary}
+              />
               <Text style={styles.locationText}>
                 {profile.marketArea} • {profile.stallAddress}
               </Text>
+            </View>
+            <View style={styles.contactMetaRow}>
+              <Ionicons
+                name="call-outline"
+                size={14}
+                color={colors.textSecondary}
+              />
+              <Text style={styles.locationText}>{profile.phone}</Text>
             </View>
           </View>
 
@@ -97,31 +157,42 @@ export default function WholesalerAccountScreen() {
             style={styles.editProfileButton}
             onPress={() => router.push("/(wholesaler)/edit-profile")}
           >
-            <Ionicons name="create-outline" size={18} color={colors.primary} />
+            <Ionicons name="create-outline" size={16} color={colors.primary} />
             <Text style={styles.editProfileText}>Edit Shop Profile</Text>
           </TouchableOpacity>
         </View>
 
-        {/* 2. Verification Status Card */}
-        <View style={styles.card}>
-          <View style={styles.verificationHeader}>
+        {/* 2. Verified Wholesaler Card */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          style={styles.verifiedCard}
+          onPress={() => router.push("/(wholesaler)/verification-details")}
+        >
+          <View style={styles.verifiedCardRow}>
+            <View style={styles.verifiedShield}>
+              <Ionicons name="shield-checkmark" size={18} color="#004f35" />
+            </View>
             <View style={styles.verificationCopy}>
-              <Text style={styles.cardHeading}>Verification Status</Text>
+              <View style={styles.verifiedTitleRow}>
+                <Text style={styles.verifiedHeading}>
+                  {isApproved
+                    ? "Verified Wholesaler"
+                    : `Status: ${verificationStatus.toUpperCase()}`}
+                </Text>
+                {isApproved ? (
+                  <Ionicons name="checkmark-circle" size={14} color="#004f35" />
+                ) : null}
+              </View>
               <Text style={styles.verificationSubtitle}>
-                {verificationStatus === "approved"
-                  ? `Verified Wholesaler • ID ${profile.wholesalerId}`
-                  : `Current status: ${verificationStatus}`}
+                Your stall is verified and visible to retailers.
               </Text>
             </View>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={styles.detailsPill}
-              onPress={() => router.push("/(wholesaler)/verification-details")}
-            >
-              <Text style={styles.detailsPillText}>View Details</Text>
-            </TouchableOpacity>
           </View>
-        </View>
+
+          <Text style={styles.viewVerificationLink}>
+            View Verification Details ›
+          </Text>
+        </TouchableOpacity>
 
         {/* 3. Account & Shop Settings List */}
         <View style={styles.card}>
@@ -141,7 +212,7 @@ export default function WholesalerAccountScreen() {
             }
           >
             <View style={styles.settingIcon}>
-              <Ionicons name="time-outline" size={20} color={colors.primary} />
+              <Ionicons name="time-outline" size={19} color={colors.primary} />
             </View>
             <View style={styles.settingCopy}>
               <Text style={styles.settingTitle}>
@@ -158,46 +229,32 @@ export default function WholesalerAccountScreen() {
             />
           </TouchableOpacity>
 
-          <View style={styles.settingRow}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={styles.settingRow}
+            onPress={() => {
+              const next = !profile.notificationsEnabled;
+              updateProfile({ notificationsEnabled: next });
+              Alert.alert(
+                "Notification Preferences",
+                next
+                  ? "Order alerts via SMS & WhatsApp enabled."
+                  : "Order alerts muted.",
+              );
+            }}
+          >
             <View style={styles.settingIcon}>
               <Ionicons
                 name="notifications-outline"
-                size={20}
+                size={19}
                 color={colors.primary}
               />
             </View>
             <View style={styles.settingCopy}>
               <Text style={styles.settingTitle}>Notification Preferences</Text>
               <Text style={styles.settingSubtitle}>
-                Order alerts & price reminders
-              </Text>
-            </View>
-            <Switch
-              value={profile.notificationsEnabled}
-              onValueChange={(value) =>
-                updateProfile({ notificationsEnabled: value })
-              }
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor={colors.white}
-            />
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={styles.settingRow}
-            onPress={() => router.push("/(auth)/reset-pin")}
-          >
-            <View style={styles.settingIcon}>
-              <Ionicons
-                name="lock-closed-outline"
-                size={20}
-                color={colors.primary}
-              />
-            </View>
-            <View style={styles.settingCopy}>
-              <Text style={styles.settingTitle}>Change 4-Digit PIN</Text>
-              <Text style={styles.settingSubtitle}>
-                Update your security sign-in PIN
+                Order alerts via SMS & WhatsApp{" "}
+                {profile.notificationsEnabled ? "(On)" : "(Off)"}
               </Text>
             </View>
             <Ionicons
@@ -210,24 +267,19 @@ export default function WholesalerAccountScreen() {
           <TouchableOpacity
             activeOpacity={0.8}
             style={styles.settingRow}
-            onPress={() =>
-              Alert.alert(
-                "Help & Support",
-                "Contact MarketLink Wholesaler Support at support@marketlink.ng.",
-              )
-            }
+            onPress={() => router.push("/(auth)/reset-pin")}
           >
             <View style={styles.settingIcon}>
               <Ionicons
-                name="help-circle-outline"
-                size={20}
+                name="lock-closed-outline"
+                size={19}
                 color={colors.primary}
               />
             </View>
             <View style={styles.settingCopy}>
-              <Text style={styles.settingTitle}>Help & Support</Text>
+              <Text style={styles.settingTitle}>Change 4-Digit PIN</Text>
               <Text style={styles.settingSubtitle}>
-                FAQs and support contact
+                Update your account security PIN
               </Text>
             </View>
             <Ionicons
@@ -240,21 +292,24 @@ export default function WholesalerAccountScreen() {
           <TouchableOpacity
             activeOpacity={0.8}
             style={[styles.settingRow, styles.settingRowLast]}
-            onPress={() => router.push("/(wholesaler)/pending-verification")}
+            onPress={() =>
+              Alert.alert(
+                "Help & Support",
+                "Call or WhatsApp MarketLink Support at support@marketlink.ng.",
+              )
+            }
           >
             <View style={styles.settingIcon}>
               <Ionicons
-                name="flask-outline"
-                size={20}
+                name="help-circle-outline"
+                size={19}
                 color={colors.primary}
               />
             </View>
             <View style={styles.settingCopy}>
-              <Text style={styles.settingTitle}>
-                Simulate Verification States (Testing)
-              </Text>
+              <Text style={styles.settingTitle}>Help & Support</Text>
               <Text style={styles.settingSubtitle}>
-                Preview pending, approved, more info, or rejected
+                Call / WhatsApp MarketLink Support
               </Text>
             </View>
             <Ionicons
@@ -271,8 +326,18 @@ export default function WholesalerAccountScreen() {
           style={styles.logoutButton}
           onPress={() => void handleLogout()}
         >
-          <Ionicons name="log-out-outline" size={20} color={colors.error} />
+          <Ionicons name="log-out-outline" size={18} color={colors.error} />
           <Text style={styles.logoutText}>Log Out</Text>
+        </TouchableOpacity>
+
+        {/* Compact Testing Trigger */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={styles.tinyTestPill}
+          onPress={() => router.push("/(wholesaler)/pending-verification")}
+        >
+          <Ionicons name="flask-outline" size={11} color={colors.primary} />
+          <Text style={styles.tinyTestText}>Test Verification States</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -289,20 +354,38 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm,
     backgroundColor: colors.white,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  topBarTitle: {
-    fontSize: typography.fontSize.title,
-    fontWeight: typography.fontWeight.bold,
-    color: colors.text,
+  headerLogo: {
+    width: 110,
+    height: 32,
+  },
+  topBarRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  verifiedBadgeTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#d1fae5",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  verifiedBadgeTopText: {
+    fontSize: 10.5,
+    fontWeight: typography.fontWeight.semiBold,
+    color: "#004f35",
   },
   notificationButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     backgroundColor: colors.surfaceMuted,
     alignItems: "center",
     justifyContent: "center",
@@ -317,7 +400,22 @@ const styles = StyleSheet.create({
     maxWidth: 440,
     alignSelf: "center",
     padding: spacing.lg,
-    gap: spacing.lg,
+    gap: spacing.md,
+  },
+  pageTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  pageTitle: {
+    fontSize: 22,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
+  },
+  wholesalerIdLabel: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    fontWeight: typography.fontWeight.medium,
   },
   card: {
     backgroundColor: colors.white,
@@ -332,39 +430,68 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: spacing.md,
   },
+  avatarWrap: {
+    position: "relative",
+  },
   avatar: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: colors.primary,
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    backgroundColor: colors.primaryLight,
     alignItems: "center",
     justifyContent: "center",
   },
+  avatarImage: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+  },
   avatarText: {
-    fontSize: typography.fontSize.subtitle,
+    fontSize: 18,
     fontWeight: typography.fontWeight.bold,
-    color: colors.white,
+    color: colors.primary,
+  },
+  avatarVerifyDot: {
+    position: "absolute",
+    right: -4,
+    bottom: -4,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: colors.accent,
+    borderWidth: 2,
+    borderColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
   },
   profileInfo: {
     flex: 1,
     gap: 2,
   },
   businessName: {
-    fontSize: typography.fontSize.subtitle,
+    fontSize: 17,
     fontWeight: typography.fontWeight.bold,
     color: colors.text,
   },
   ownerName: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 13.5,
     color: colors.textSecondary,
     fontWeight: typography.fontWeight.medium,
   },
+  contactMetaList: {
+    gap: 5,
+  },
+  contactMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   locationText: {
-    fontSize: 13,
+    fontSize: 12.5,
     color: colors.textSecondary,
   },
   editProfileButton: {
-    height: 44,
+    height: 42,
     borderRadius: 8,
     borderWidth: 1.5,
     borderColor: colors.primary,
@@ -375,39 +502,60 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   editProfileText: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 13.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
   },
-  verificationHeader: {
+  verifiedCard: {
+    backgroundColor: "#ecfdf5",
+    borderWidth: 1,
+    borderColor: "#6ee7b7",
+    borderRadius: 12,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  verifiedCardRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
     gap: spacing.sm,
+  },
+  verifiedShield: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    backgroundColor: "#d1fae5",
+    alignItems: "center",
+    justifyContent: "center",
   },
   verificationCopy: {
     flex: 1,
-    gap: 4,
+    gap: 2,
   },
-  cardHeading: {
-    fontSize: typography.fontSize.body,
+  verifiedTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  verifiedHeading: {
+    fontSize: 14.5,
     fontWeight: typography.fontWeight.bold,
-    color: colors.text,
+    color: "#004f35",
   },
   verificationSubtitle: {
-    fontSize: 13,
+    fontSize: 12,
     color: colors.textSecondary,
   },
-  detailsPill: {
-    backgroundColor: colors.categorySurface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  detailsPillText: {
-    fontSize: 13,
+  viewVerificationLink: {
+    fontSize: 12.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
+    textAlign: "right",
+    marginTop: 2,
+  },
+  cardHeading: {
+    fontSize: 14,
+    fontWeight: typography.fontWeight.bold,
+    color: colors.text,
   },
   settingRow: {
     flexDirection: "row",
@@ -433,7 +581,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   settingTitle: {
-    fontSize: typography.fontSize.caption,
+    fontSize: 13.5,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.text,
   },
@@ -442,10 +590,10 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   logoutButton: {
-    height: 48,
+    height: 46,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: colors.error,
+    borderColor: "#fca5a5",
     backgroundColor: colors.white,
     flexDirection: "row",
     alignItems: "center",
@@ -453,8 +601,25 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   logoutText: {
-    fontSize: typography.fontSize.body,
+    fontSize: 14,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.error,
+  },
+  tinyTestPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "center",
+    gap: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#bfdbfe",
+    backgroundColor: colors.primaryLight,
+  },
+  tinyTestText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.primary,
   },
 });
