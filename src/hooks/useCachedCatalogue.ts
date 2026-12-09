@@ -7,6 +7,9 @@ export const useCachedCatalogue = () => {
 
   const getCachedProducts = useCallback(
     async (query = "") => {
+      if (!db) {
+        return [];
+      }
       try {
         return await searchProducts(db, query);
       } catch (error) {

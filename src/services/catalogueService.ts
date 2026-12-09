@@ -49,8 +49,20 @@ export const loadCatalogue = async (db: SQLiteDatabase): Promise<void> => {
 
 // Prevent unnecessary re-seeding of the catalogue if it already exists in the database
 export const initializeCatalogue = async (
-  db: SQLiteDatabase,
+  db: SQLiteDatabase | null,
 ): Promise<void> => {
+  if (!db) {
+    store.dispatch(
+      setCatalogue({
+        products: mockProducts,
+        packSizes: mockPackSizes,
+        wholesalers: mockWholesalers,
+        storeProducts: mockStoreProducts,
+      }),
+    );
+    return;
+  }
+
   const result = await db.getFirstAsync<{ total: number }>(
     "SELECT COUNT(*) AS total FROM products;",
   );
