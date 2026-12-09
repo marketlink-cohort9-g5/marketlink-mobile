@@ -27,10 +27,10 @@ import { typography } from "@/theme/typography";
 import { formatCurrency } from "@/utils/format";
 
 const DECLINE_REASONS = [
-  "Out of stock on requested items",
-  "Minimum order quantity not met",
-  "Store temporarily closed",
-  "Delivery area outside coverage",
+  "Out of stock",
+  "Price changed",
+  "Shop closed / Unable to fulfill today",
+  "Other reason",
 ] as const;
 
 /**
@@ -221,21 +221,30 @@ export default function WholesalerOrderDetailsScreen() {
 
         {order.status === "Adjusted" ? (
           <View style={styles.adjustedBanner}>
-            <Text style={styles.adjustedTitle}>Adjusted Order Sent</Text>
+            <View style={styles.adjustedHeaderRow}>
+              <View style={styles.bannerTitleCluster}>
+                <Ionicons
+                  name="time-outline"
+                  size={18}
+                  color={colors.primary}
+                />
+                <Text style={styles.adjustedTitle}>Adjusted Order Sent</Text>
+              </View>
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={styles.simulateRetailerButton}
+                onPress={() => simulateRetailerConfirmAdjusted(order.id)}
+              >
+                <Text style={styles.simulateRetailerText}>
+                  Simulate Confirm
+                </Text>
+              </TouchableOpacity>
+            </View>
             <Text style={styles.adjustedSubtitle}>
               {order.retailerName} has been notified of the updated quantities
               and new total ({formatCurrency(orderTotal)}). Waiting for
               retailer confirmation.
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={styles.simulateRetailerButton}
-              onPress={() => simulateRetailerConfirmAdjusted(order.id)}
-            >
-              <Text style={styles.simulateRetailerText}>
-                Simulate Retailer Confirmation (Testing)
-              </Text>
-            </TouchableOpacity>
           </View>
         ) : null}
 
@@ -261,6 +270,14 @@ export default function WholesalerOrderDetailsScreen() {
 
         {order.status === "Declined" ? (
           <View style={styles.declinedBanner}>
+            <View style={styles.bannerTitleCluster}>
+              <Ionicons
+                name="close-circle-outline"
+                size={19}
+                color={colors.error}
+              />
+              <Text style={styles.declinedHeading}>Order Declined</Text>
+            </View>
             <Text style={styles.declinedTitle}>
               Declined {order.updatedLabel}
             </Text>
@@ -331,9 +348,16 @@ export default function WholesalerOrderDetailsScreen() {
         <View style={styles.card}>
           <View style={styles.itemsHeaderRow}>
             <Text style={styles.itemsHeading}>
-              Order Items ({order.items.length})
+              {order.status === "Adjusted" ? "Updated Items" : "Order Items"} (
+              {order.items.length})
             </Text>
-            {order.status === "Pending" || order.status === "Confirmed" ? (
+            {order.status === "Adjusted" && order.adjustmentReason ? (
+              <View style={styles.adjustmentReasonPill}>
+                <Text style={styles.adjustmentReasonText}>
+                  Reason: {order.adjustmentReason}
+                </Text>
+              </View>
+            ) : order.status === "Pending" || order.status === "Confirmed" ? (
               <TouchableOpacity
                 hitSlop={8}
                 onPress={() =>
@@ -350,32 +374,101 @@ export default function WholesalerOrderDetailsScreen() {
 
           <View style={styles.itemsDivider} />
 
-          {order.items.map((item, idx) => (
-            <View
-              key={item.id}
-              style={[
-                styles.itemRow,
-                idx < order.items.length - 1 && styles.itemRowBorder,
-              ]}
-            >
-              <View style={styles.itemCopy}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemMeta}>
-                  {item.quantity} {item.packLabel} ×{" "}
-                  {formatCurrency(item.unitPrice)}
+          {order.items.map((item, idx) => {
+            const wasAdjusted =
+              item.originalQuantity !== undefined &&
+              item.originalQuantity !== item.quantity;
+            return (
+              <View
+                key={item.id}
+                style={[
+                  styles.itemRow,
+                  idx < order.items.length - 1 && styles.itemRowBorder,
+                ]}
+              >
+                <View style={styles.itemCopy}>
+                  <Text style={styles.itemName}>{item.name}</Text>
+                  {order.status === "Adjusted" ? (
+                    <View style={styles.adjustedItemMetaRow}>
+                      <View
+                        style={[
+                          styles.stockTag,
+                          wasAdjusted
+                            ? styles.stockTagAdjusted
+                            : styles.stockTagFull,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.stockTagText,
+                            wasAdjusted
+                              ? styles.stockTagAdjustedText
+                              : styles.stockTagFullText,
+                          ]}
+                        >
+                          {wasAdjusted ? "Adjusted" : "Full stock"}
+                        </Text>
+                      </View>
+                      {wasAdjusted ? (
+                        <Text style={styles.itemMeta}>
+                          <Text style={styles.strikeText}>
+                            Was {item.originalQuantity}
+                          </Text>{" "}
+                          → {item.quantity} × {formatCurrency(item.unitPrice)}
+                        </Text>
+                      ) : (
+                        <Text style={styles.itemMeta}>
+                          {item.quantity} {item.packLabel} ×{" "}
+                          {formatCurrency(item.unitPrice)}
+                        </Text>
+                      )}
+                    </View>
+                  ) : (
+                    <Text style={styles.itemMeta}>
+                      {item.quantity} {item.packLabel} ×{" "}
+                      {formatCurrency(item.unitPrice)}
+                    </Text>
+                  )}
+                </View>
+                <Text style={styles.itemSubtotal}>
+                  {formatCurrency(item.quantity * item.unitPrice)}
                 </Text>
               </View>
-              <Text style={styles.itemSubtotal}>
-                {formatCurrency(item.quantity * item.unitPrice)}
-              </Text>
-            </View>
-          ))}
+            );
+          })}
 
           <View style={styles.totalDivider} />
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total Amount</Text>
-            <Text style={styles.totalValue}>{formatCurrency(orderTotal)}</Text>
-          </View>
+          {order.status === "Adjusted" ? (
+            <View style={styles.adjustedTotalsWrap}>
+              <View style={styles.totalRow}>
+                <Text style={styles.originalTotalLabel}>Original Total</Text>
+                <Text style={styles.originalTotalValue}>
+                  {formatCurrency(
+                    order.items.reduce(
+                      (sum, item) =>
+                        sum +
+                        (item.originalQuantity ?? item.quantity) *
+                          item.unitPrice,
+                      0,
+                    ),
+                  )}
+                </Text>
+              </View>
+              <View style={styles.totalRow}>
+                <Text style={styles.totalLabel}>New Total</Text>
+                <Text style={styles.totalValue}>
+                  {formatCurrency(orderTotal)}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <View style={styles.totalRow}>
+              <Text style={styles.totalLabel}>Total Amount</Text>
+              <Text style={styles.totalValue}>
+                {formatCurrency(orderTotal)}
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Fulfillment / Settlement Info Banner */}
@@ -387,11 +480,13 @@ export default function WholesalerOrderDetailsScreen() {
             style={styles.infoBannerIcon}
           />
           <Text style={styles.infoBannerText}>
-            {order.status === "Completed"
-              ? `Fulfilled at ${profile.stallAddress} • Offline settlement complete.`
-              : order.fulfillmentType === "Pickup"
-                ? `Pickup at your shop (${profile.stallAddress}). Payment is settled offline directly with the retailer.`
-                : `${order.fulfillmentType}: ${order.fulfillmentNote}`}
+            {order.status === "Declined"
+              ? "No payment was collected. You can contact the retailer via WhatsApp or phone to suggest an alternative."
+              : order.status === "Completed"
+                ? `Fulfilled at ${profile.stallAddress} • Offline settlement complete.`
+                : order.fulfillmentType === "Pickup"
+                  ? `Pickup at your shop (${profile.stallAddress}). Payment is settled offline directly with the retailer.`
+                  : `${order.fulfillmentType}: ${order.fulfillmentNote}`}
           </Text>
         </View>
       </ScrollView>
@@ -467,7 +562,7 @@ export default function WholesalerOrderDetailsScreen() {
           {order.status === "Adjusted" || order.status === "Declined" ? (
             <AppButton
               title="Back to Orders Queue"
-              variant="outline"
+              variant="accent"
               onPress={() => router.replace("/(wholesaler)/(tabs)/orders")}
             />
           ) : null}
@@ -484,13 +579,32 @@ export default function WholesalerOrderDetailsScreen() {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Decline Order</Text>
+              <View style={styles.modalTitleGroup}>
+                <Text style={styles.modalTitle}>Decline Order?</Text>
+                <Text style={styles.declineModalSubtitle}>
+                  Are you sure you want to decline {order.retailerName}&apos;s
+                  order (#{order.id})?
+                </Text>
+              </View>
               <TouchableOpacity
                 hitSlop={8}
                 onPress={() => setDeclineModalOpen(false)}
               >
                 <Ionicons name="close" size={22} color={colors.textSecondary} />
               </TouchableOpacity>
+            </View>
+
+            <View style={styles.declineWarningBox}>
+              <Ionicons
+                name="warning-outline"
+                size={16}
+                color={colors.error}
+                style={styles.infoBannerIcon}
+              />
+              <Text style={styles.declineWarningText}>
+                The retailer will be notified immediately that this order cannot
+                be fulfilled.
+              </Text>
             </View>
 
             <Text style={styles.modalLabel}>Reason for declining *</Text>
@@ -513,9 +627,16 @@ export default function WholesalerOrderDetailsScreen() {
                     <Ionicons
                       name={selected ? "radio-button-on" : "radio-button-off"}
                       size={18}
-                      color={selected ? colors.primary : colors.textSecondary}
+                      color={selected ? colors.error : colors.textSecondary}
                     />
-                    <Text style={styles.reasonText}>{reason}</Text>
+                    <Text
+                      style={[
+                        styles.reasonText,
+                        selected && styles.reasonTextSelected,
+                      ]}
+                    >
+                      {reason}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}
@@ -535,7 +656,8 @@ export default function WholesalerOrderDetailsScreen() {
             <View style={styles.modalButtons}>
               <AppButton
                 title="Confirm Decline"
-                variant="accent"
+                variant="primary"
+                style={styles.confirmDeclineBtn}
                 onPress={handleConfirmDecline}
               />
               <AppButton
@@ -770,31 +892,45 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   adjustedBanner: {
-    backgroundColor: "#fef3c7",
+    backgroundColor: colors.primaryLight,
+    borderWidth: 1.5,
+    borderColor: "#93c5fd",
     borderRadius: 12,
     padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  adjustedHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     gap: spacing.sm,
   },
+  bannerTitleCluster: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
   adjustedTitle: {
-    fontSize: typography.fontSize.body,
+    fontSize: 16,
     fontWeight: typography.fontWeight.bold,
-    color: colors.warning,
+    color: colors.primary,
   },
   adjustedSubtitle: {
     fontSize: 13,
-    color: colors.text,
+    color: colors.textSecondary,
     lineHeight: 19,
   },
   simulateRetailerButton: {
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: colors.primary,
-    borderRadius: 8,
-    paddingVertical: 10,
+    borderColor: "#bfdbfe",
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     alignItems: "center",
   },
   simulateRetailerText: {
-    fontSize: 13,
+    fontSize: 11,
     fontWeight: typography.fontWeight.semiBold,
     color: colors.primary,
   },
@@ -829,19 +965,81 @@ const styles = StyleSheet.create({
   },
   declinedBanner: {
     backgroundColor: colors.warningLight,
+    borderWidth: 1,
+    borderColor: "#fca5a5",
     borderRadius: 12,
     padding: spacing.lg,
     gap: 4,
   },
-  declinedTitle: {
-    fontSize: typography.fontSize.caption,
+  declinedHeading: {
+    fontSize: 16,
     fontWeight: typography.fontWeight.bold,
     color: colors.error,
+  },
+  declinedTitle: {
+    fontSize: 13,
+    fontWeight: typography.fontWeight.semiBold,
+    color: colors.text,
   },
   declinedSubtitle: {
     fontSize: 13,
     color: colors.textSecondary,
     lineHeight: 19,
+  },
+  adjustmentReasonPill: {
+    backgroundColor: colors.surfaceMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  adjustmentReasonText: {
+    fontSize: 11,
+    fontWeight: typography.fontWeight.medium,
+    color: colors.textSecondary,
+  },
+  adjustedItemMetaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 2,
+  },
+  stockTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  stockTagFull: {
+    backgroundColor: "#d1fae5",
+  },
+  stockTagAdjusted: {
+    backgroundColor: "#fef3c7",
+  },
+  stockTagText: {
+    fontSize: 10.5,
+    fontWeight: typography.fontWeight.semiBold,
+  },
+  stockTagFullText: {
+    color: "#004f35",
+  },
+  stockTagAdjustedText: {
+    color: colors.warning,
+  },
+  strikeText: {
+    textDecorationLine: "line-through",
+    color: colors.textLight,
+  },
+  adjustedTotalsWrap: {
+    gap: 4,
+  },
+  originalTotalLabel: {
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  originalTotalValue: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    textDecorationLine: "line-through",
   },
   card: {
     backgroundColor: colors.white,
@@ -1010,11 +1208,39 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   declineButton: {
-    borderColor: "#fca5a5",
-    backgroundColor: colors.white,
+    borderColor: colors.error,
+    backgroundColor: colors.error,
   },
   declineButtonText: {
+    color: colors.white,
+  },
+  confirmDeclineBtn: {
+    backgroundColor: colors.error,
+  },
+  modalTitleGroup: {
+    flex: 1,
+    gap: 3,
+  },
+  declineModalSubtitle: {
+    fontSize: 12.5,
+    color: colors.textSecondary,
+    lineHeight: 18,
+  },
+  declineWarningBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    backgroundColor: colors.warningLight,
+    borderWidth: 1,
+    borderColor: "#fca5a5",
+    borderRadius: 8,
+    padding: spacing.sm,
+  },
+  declineWarningText: {
+    flex: 1,
+    fontSize: 12,
     color: colors.error,
+    lineHeight: 17,
   },
   modalBackdrop: {
     flex: 1,
@@ -1065,13 +1291,17 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   reasonOptionSelected: {
-    borderColor: colors.primary,
-    backgroundColor: colors.categorySurface,
+    borderColor: colors.error,
+    backgroundColor: colors.warningLight,
   },
   reasonText: {
     flex: 1,
     fontSize: 13,
     color: colors.text,
+  },
+  reasonTextSelected: {
+    color: colors.error,
+    fontWeight: typography.fontWeight.semiBold,
   },
   noteInput: {
     minHeight: 74,
